@@ -1,0 +1,692 @@
+/* The course is one scroll surface. Each unit can defer paint independently. */
+.shell header {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+}
+.dashboard .maincol {
+  min-width: 0;
+}
+.pathTitle .muted {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.region {
+  --sea: #057e74;
+  --bay: #d7f6ec;
+  --edge: #065e59;
+  --sky: #b6ede5;
+  --deep: #114c4a;
+  margin-bottom: 32px;
+}
+.region[data-level='A2'] {
+  --sea: #2864ba;
+  --edge: #1c468f;
+  --bay: #ddecff;
+  --sky: #bddcff;
+  --deep: #193c77;
+}
+.region[data-level='B1'] {
+  --sea: #a95314;
+  --edge: #843911;
+  --bay: #fff0cd;
+  --sky: #ffdda0;
+  --deep: #69371e;
+}
+.region[data-level='B2'] {
+  --sea: #704ccc;
+  --edge: #513895;
+  --bay: #eee7ff;
+  --sky: #d7cbff;
+  --deep: #432b91;
+}
+.regionBanner,
+.station,
+.levelGate,
+.trailNode,
+.modelLine,
+.currentPill,
+.backTo,
+.scoreGrid > div,
+.correction h3 {
+  display: flex;
+  align-items: center;
+}
+.regionBanner {
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(110deg, var(--bay), var(--sky));
+  padding: 17px 24px;
+  min-height: 110px;
+  position: relative;
+  color: var(--deep);
+}
+.regionBanner .grow {
+  z-index: 1;
+  max-width: 60%;
+}
+.regionBanner h2 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 1.35rem;
+}
+.regionBanner h2 span,
+.plusBadge,
+.currentPill {
+  font: 800 0.85rem var(--head);
+  border-radius: 12px;
+  padding: 5px 10px;
+  background: var(--sea);
+  color: white;
+}
+.regionBanner small {
+  color: inherit;
+  margin: 5px 0 9px;
+  display: block;
+  font-weight: 650;
+}
+.regionBanner .bar {
+  background: #ffffffa8;
+  height: 6px;
+  max-width: 255px;
+}
+.region .bar i {
+  background: var(--sea);
+}
+.landscape {
+  position: absolute;
+  height: 100%;
+  right: 0;
+  bottom: 0;
+}
+[data-level='B2'] .regionBanner {
+  background: linear-gradient(105deg, #513d94, #7065bb);
+  color: white;
+}
+[data-level='B2'] .regionBanner h2 span,
+[data-level='B2'] .regionBanner .bar i {
+  background: #fceba5;
+  color: #433477;
+}
+.pathUnit {
+  border-radius: 21px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  margin: 14px 0;
+  content-visibility: auto;
+}
+.station {
+  gap: 12px;
+  padding: 19px 24px;
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+.station h3 {
+  margin-top: 3px;
+  line-height: 1.2;
+}
+.station .label {
+  color: var(--sea);
+  letter-spacing: 0.08em;
+}
+.trackCount {
+  flex: 0 0 112px;
+}
+.trackCount small {
+  margin: 0 0 7px;
+  text-align: right;
+}
+.trackItems {
+  padding: 10px 24px 14px;
+}
+.trailStop {
+  position: relative;
+  padding-left: var(--shift);
+  display: grid;
+  min-height: 95px;
+  align-items: center;
+}
+.connector {
+  position: absolute;
+  top: 50%;
+  height: 100%;
+  left: 0;
+  width: 120px;
+  pointer-events: none;
+}
+.connector path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 3 10;
+}
+.connector.filled path {
+  stroke: var(--sea);
+  stroke-dasharray: none;
+}
+.trailNode {
+  position: relative;
+  text-align: left;
+  gap: 20px;
+  min-height: 84px;
+  width: 100%;
+  padding: 8px 14px 8px 3px;
+  border-radius: 22px;
+  scroll-margin: 100px 0;
+  transition:
+    transform 0.18s ease,
+    background 0.2s;
+}
+.trailNode:hover {
+  background: color-mix(in srgb, var(--sea) 6%, transparent);
+}
+.medallion {
+  width: 58px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--sea);
+  border: 2px solid color-mix(in srgb, var(--sea) 20%, var(--line));
+  box-shadow:
+    0 4px 0 color-mix(in srgb, var(--sea) 18%, var(--line)),
+    0 0 0 5px var(--paper);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.medallion svg {
+  width: 26px;
+  height: 26px;
+}
+.trailNode:hover .medallion {
+  transform: translateY(-3px);
+}
+.trailNode:active .medallion {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.trailNode.passed .medallion,
+.trailNode.now .medallion {
+  background: var(--sea);
+  border-color: var(--sea);
+  box-shadow:
+    0 4px 0 var(--edge),
+    0 0 0 5px var(--paper);
+  color: #fff;
+}
+.trailNode.now {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--sea) 9%, transparent) 25%
+  );
+  color: var(--sea);
+}
+.trailNode.now .medallion {
+  outline: 3px solid color-mix(in srgb, var(--sea) 28%, transparent);
+  outline-offset: 6px;
+}
+.stopCopy {
+  min-width: 0;
+  flex: 1;
+}
+.stopCopy b {
+  display: block;
+  font: 800 1.07rem/1.26 var(--head);
+  overflow-wrap: anywhere;
+}
+.stopCopy small {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 3px;
+  font-size: 0.81rem;
+}
+.now small {
+  color: inherit;
+}
+.trailNode.practice:not(.now) .medallion {
+  border-radius: 18px;
+  background: var(--active);
+  color: var(--teal);
+  border-color: transparent;
+}
+.trailNode.exam:not(.now, .passed, .gated) .medallion {
+  background: #fff1cf;
+  border-color: #ffdc95;
+  color: #995900;
+  box-shadow:
+    0 4px 0 #f2ca7c,
+    0 0 0 4px var(--paper);
+}
+.trailNode.gated .medallion {
+  background: var(--track);
+  color: var(--muted);
+  border-color: var(--line);
+}
+.gated .stopCopy b {
+  color: var(--muted);
+}
+.currentPill {
+  padding: 9px 14px;
+  gap: 6px;
+  border-radius: 30px;
+}
+.plusBadge {
+  background: var(--track);
+  color: var(--purple);
+}
+.endMedal {
+  font-size: 26px;
+  color: var(--amber);
+}
+.levelGate {
+  gap: 18px;
+  width: 100%;
+  border-radius: 18px;
+  font: 800 1.14rem var(--head);
+  color: var(--deep);
+  background: var(--bay);
+  padding: 18px 22px;
+  text-align: left;
+  box-shadow: 0 4px 0 var(--sky);
+}
+.levelGate svg:first-child {
+  width: 38px;
+  height: 38px;
+}
+.levelGate small {
+  color: inherit;
+  font-weight: 600;
+}
+.backTo {
+  position: fixed;
+  right: 26px;
+  bottom: 26px;
+  z-index: 10;
+  box-shadow: 0 5px 26px #1429412b;
+  gap: 8px;
+  padding: 13px 18px;
+  font-weight: 750;
+  border: 1px solid var(--line);
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 32px;
+}
+.backTo svg {
+  font-size: 22px;
+}
+.dark .region .station .label,
+.dark .trailNode.now,
+.dark .medallion {
+  color: var(--sky);
+}
+.dark .now .medallion,
+.dark .passed .medallion {
+  color: white;
+}
+@media (min-width: 901px) and (min-height: 850px) {
+  .dashboard .right {
+    position: sticky;
+    top: 104px;
+    align-self: start;
+  }
+}
+/* Word meanings and focus */
+.lexeme {
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  background: none;
+  color: inherit;
+  padding: 0;
+  display: inline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-decoration: underline dotted
+    color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  border-radius: 5px;
+}
+.lexeme:hover,
+.lexeme.chosen {
+  color: var(--teal);
+  background: var(--active);
+}
+.lexeme.sounding {
+  color: #103653;
+  background: #ffd781;
+  box-shadow: 0 0 0 2px #ffd781;
+}
+.words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wordPop {
+  display: grid;
+  gap: 5px;
+  position: fixed;
+  width: min(242px, 92vw);
+  padding: 12px 15px 16px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 6px 32px #0e2d5130;
+  border-radius: 18px;
+  z-index: 1000;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.wordPop b {
+  flex: 1;
+  color: var(--teal);
+  font-size: 1.13rem;
+  min-width: 0;
+}
+.wordPop button {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+.wordPop small {
+  line-height: 1.4;
+}
+.spokenLine {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 0;
+}
+.spokenLine button.round {
+  flex-shrink: 0;
+}
+.modelLine {
+  padding: 8px 0;
+  gap: 12px;
+}
+.modelLine .round {
+  flex: none;
+}
+.playerTop {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 7;
+  background: var(--bg);
+  padding: 12px 0;
+}
+.playerTop > b {
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.player .question {
+  margin: clamp(18px, 4vh, 44px) auto 0;
+  max-width: 670px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 17px;
+}
+.player h1 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.player h1:focus {
+  outline: none;
+}
+.question .options button {
+  min-height: 58px;
+  box-shadow: 0 3px 0 var(--line);
+  transition: transform 0.12s;
+}
+.question .options button.selected {
+  box-shadow: 0 3px 0 var(--teal);
+}
+.player .question .big {
+  min-height: 56px;
+  box-shadow: 0 4px 0 #006156;
+}
+.player .question .big:disabled {
+  box-shadow: none;
+}
+.player .prompt .round {
+  flex-shrink: 0;
+}
+.question input {
+  min-height: 56px;
+  font-size: 1.1rem;
+}
+.correction {
+  scroll-margin-top: calc(90px + env(safe-area-inset-top));
+  border-radius: 18px;
+  padding: 20px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  animation: enter 0.22s ease;
+  background: var(--active);
+  color: var(--ink);
+  border: 1px solid var(--teal);
+}
+.correction h3 {
+  gap: 8px;
+  color: var(--teal);
+  margin: 0 0 10px;
+}
+.correction.oops {
+  background: color-mix(in srgb, var(--amber) 7%, var(--paper));
+  border: 1px solid var(--amber);
+  color: var(--ink);
+}
+.correction.oops h3 {
+  color: #995000;
+}
+.dark .correction.oops h3 {
+  color: var(--amber);
+}
+.correction h3 svg {
+  flex: none;
+}
+.correction .words,
+.player h1 .words {
+  line-height: 1.55;
+}
+.correction .modelLine .words {
+  font-weight: 750;
+}
+.correction p {
+  margin: 6px 0;
+}
+.correction .tip {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.correction mark {
+  background: #ffdfb4;
+  color: #7a320d;
+  border-radius: 5px;
+  text-decoration: underline;
+  padding: 1px 3px;
+}
+.rightAnswer {
+  font-size: 1.18rem;
+  display: block;
+}
+.pausePanel {
+  min-height: 65vh;
+  max-width: 440px;
+  margin: auto;
+  text-align: center;
+}
+.pausePanel img {
+  width: 84px;
+}
+.sessionResult {
+  max-width: 620px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 46px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+.sessionResult .label {
+  justify-content: center;
+}
+.sessionResult h1 {
+  margin: 0;
+}
+.rays {
+  width: 140px;
+  height: 124px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: auto;
+}
+.rays img {
+  width: 95px;
+  animation: hop 0.65s ease alternate 2;
+}
+.rays i {
+  position: absolute;
+  width: 6px;
+  height: 14px;
+  background: #ffb531;
+  border-radius: 8px;
+  animation: shine 0.7s ease-out;
+}
+.rays i:nth-child(even) {
+  background: var(--teal);
+  height: 8px;
+}
+@keyframes shine {
+  0% {
+    scale: 0.1;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.14;
+    opacity: 0.8;
+  }
+}
+.scoreGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.scoreGrid > div {
+  flex-direction: column;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 3px;
+  gap: 6px;
+}
+.scoreGrid svg {
+  font-size: 25px;
+  color: var(--teal);
+}
+.scoreGrid > div:nth-child(3n + 1) svg {
+  color: var(--amber);
+}
+.scoreGrid b {
+  font: 850 1.35rem var(--head);
+}
+.resultUnit {
+  text-align: left;
+}
+@media (max-width: 900px) {
+  .backTo {
+    bottom: calc(90px + env(safe-area-inset-bottom));
+    right: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .regionBanner {
+    padding: 14px 16px;
+    min-height: 98px;
+  }
+  .landscape {
+    height: auto;
+    width: 42%;
+  }
+  .regionBanner h2 {
+    font-size: 1.06rem;
+    gap: 7px;
+    line-height: 1.2;
+  }
+  .regionBanner .grow {
+    max-width: 67%;
+  }
+  .regionBanner small {
+    font-size: 0.78rem;
+  }
+  .station {
+    padding: 15px;
+    gap: 8px;
+  }
+  .station h3 {
+    font-size: 1.02rem;
+  }
+  .trackCount {
+    flex-basis: 78px;
+  }
+  .trackCount small {
+    font-size: 0.73rem;
+  }
+  .trackItems {
+    padding: 6px 11px 12px;
+  }
+  .trailStop {
+    padding-left: calc(var(--shift) * 0.62);
+  }
+  .connector {
+    width: 74.4px;
+    left: 9px;
+  }
+  .trailNode {
+    gap: 13px;
+    padding: 8px 7px 8px 4px;
+  }
+  .stopCopy b {
+    font-size: 0.95rem;
+  }
+  .medallion {
+    width: 50px;
+    height: 49px;
+  }
+  .plusBadge,
+  .currentPill,
+  .endMedal {
+    display: none;
+  }
+  .playerTop {
+    padding: 6px 0;
+  }
+  .player .prompt {
+    font-size: 1.18rem;
+    padding: 15px;
+    gap: 10px;
+  }
+  .player .question {
+    padding: 6px;
+  }
+  .scoreGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sessionResult {
+    padding: 25px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rays i,
+  .correction {
+    animation: none;
+  }
+}

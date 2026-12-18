@@ -29,9 +29,11 @@ import {
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/nunito'
 import './styles.css'
+import './journey.css'
 import {
   api,
   AppContext,
+  pickLesson,
   Avatar,
   Brand,
   Country,
@@ -269,6 +271,7 @@ function App() {
       )}
       {session ? (
         <Player
+          key={session.lesson.id + session.kind}
           session={session}
           exit={() => {
             play(undefined)
@@ -331,9 +334,7 @@ function App() {
                     <CaretDown weight="bold" size={16} />
                   </button>
                   <span className="level">
-                    {s.lessons.find((l) => !l.done && !l.locked)?.cefr ||
-                      s.lessons[0]?.cefr ||
-                      'Course'}
+                    {pickLesson(s)?.cefr || s.lessons[0]?.cefr || 'Course'}
                     {' · ' +
                       (s.courses.find((x) => x.id === s.profile.course)
                         ?.status === 'published'

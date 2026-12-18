@@ -11,6 +11,7 @@ The default dashboard creates an anonymous cookie session. The welcome page is a
 | /api/begin and /signin/{provider} | Guest with provider configuration | Start a state-bound authorization code flow and validate the callback |
 | /api/update | Current learner | Change allowed preferences, course and optional placement |
 | /api/listen | Enrolled learner | Retrieve up to eight ready MP3s by fingerprint, with current plan and publication checks |
+| /api/checkpoint | Enrolled learner | Validate access, course version, ordered first attempts and outstanding corrections, then save an unfinished lesson |
 | /api/finish | Enrolled learner | Validate access, version and answer set, commit run, attempts, mastery and XP |
 | /api/export and /api/report | Current learner | Return the authorized personal rows or file feedback |
 | /api/tutor | Verified account with quota | Request educational help. Advanced modes require Premium. Staff draft generation checks role |
@@ -22,6 +23,12 @@ The default dashboard creates an anonymous cookie session. The welcome page is a
 ## Relationships and transactions
 
 A user owns a single profile and many sessions, enrollment records, notices and attempts. Registration upgrades the guest record in place. Sign-in to an existing account rotates the session without merging unrelated profiles. A language pair identifies a course. Levels, ordered sections, units, lessons and exercises form its curriculum. Lesson bodies store words and guidance. Question data carries explanations, alternatives and presentation. SQL views expose accepted answers, vocabulary and grammar topics. Content versions increase on editorial changes.
+
+Migration 006 adds a row-protected draft per learner and lesson, per-run elapsed time and correction counts, and first response, successful correction and retry count per exercise. Existing completions keep their original scores. Older attempts have no answer text. Personal exports include these fields and drafts. The learning path derives unit and level totals from the existing lesson history and badges from credited runs.
+
+The client uses a stable shuffle keyed by run and question ID. It saves submitted answers and transitions immediately, debounces text and tile changes, and requests a final save on page hide. The Pause action waits for confirmation. A newer revision takes priority, and simultaneous conflicting saves require a reload. The shared grading code validates all first attempts and corrections again at finish. Lesson completion removes the draft in the same transaction. A late save cannot reopen a finished run. Practice sessions and standalone level checks are independent of lesson completion. The encrypted download can queue both unfinished and finished lessons. Sync rechecks the account, access and content version.
+
+The path uses one pass over the lesson list and a set of due exercises. Offscreen units use CSS content visibility with intrinsic size estimates. An intersection observer watches the current stop. The client still downloads the accessible course on startup.
 
 The server checks each submitted question ID against that lesson. The first successful insert for a user and run UUID wins. A locked profile serializes concurrent attempts. A replay returns the prior stored result. A new complete lesson earns 10 XP plus up to 10 accuracy points. Repeating the same lesson gives no further lesson XP. Practice gives 5 XP per lesson and practice mode per server day. Calendar activity, streaks and badges derive from runs. Streaks count positive-credit days and stay visible until the day after a missed day. A streak never blocks study.
 

@@ -2,6 +2,8 @@
 
 Internal development only. No external penetration test, jurisdictional review or WCAG audit has been performed.
 
+Lesson drafts contain partially typed responses and completed attempts keep submitted text, including speech transcripts when submitted as answers. Treat these records as private learner data. Keep API bodies out of logs. Learner export includes these records and account erasure cascades to them. Determine an appropriate retention period before deployment.
+
 ## Implemented controls
 
 - scrypt with a random salt, N 131072, r 8, p 1 and constant-time comparison. See the [OWASP password storage guide](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). Limit concurrent authentication load in staging and provision memory accordingly.

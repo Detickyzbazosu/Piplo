@@ -1,26 +1,21 @@
-import { Recorder, Feedback, WordAudio, silence } from './Speech'
+import { Result, Note } from './Result'
+import { Readable, Words } from './Words'
+import {
+  beginLesson,
+  question,
+  checkAnswer,
+  proceed,
+  stableOptions,
+  type Draft,
+} from '../shared/journey'
+import { Recorder, Feedback, silence } from './Speech'
 import { Dialogue } from './Dialogue'
 import { Picture } from './Picture'
 import { useState, useEffect, useRef } from 'react'
-import {
-  X,
-  ArrowRight,
-  CheckCircle,
-  Info,
-  Flag,
-  Lightning,
-  Microphone,
-  SpeakerHigh,
-  ArrowLeft,
-} from '@phosphor-icons/react'
+import { X, ArrowRight, Flag, Microphone } from '@phosphor-icons/react'
 import { useApp, api, Progress, Speak, useTimer, type Session } from './core'
-import {
-  accepts,
-  shuffle,
-  type Submission,
-  type Exercise,
-} from '../shared/model'
-import { sendRun } from './cache'
+import { type Exercise } from '../shared/model'
+import { sendRun, savePosition } from './cache'
 export function mic(
   lang: string,
   set: (s: string) => void,
@@ -43,139 +38,221 @@ export function Player({
   session: Session
   exit: () => void
 }) {
-  const { s, reload, toast, go, report } = useApp()
+  const { s, reload, toast, report, offline } = useApp()
   const { lesson: l, kind } = session
-  const [index, next] = useState(0),
-    [record, set] = useState<Submission['answers']>([]),
-    [result, done] = useState<any>(),
-    [busy, wait] = useState(false)
-  const id = useRef(crypto.randomUUID()),
-    ts = useRef(Date.now())
-  const [leave, confirm] = useState(false)
-  const e = l.questions[index] as Exercise
-  const seconds = useTimer(!!session.timed && !result)
-  const [order, arrange] = useState<number[]>([]),
-    [typed, type] = useState(''),
-    [feedback, check] = useState<boolean | null>(null)
-  const [options] = useState(() => l.questions.map((q) => shuffle(q.options)))
-  const build = ['build', 'order'].includes(e.kind),
+  const required = kind === 'lesson'
+  const assessment = kind === 'assessment' || !!l.assessment
+  const [d, update] = useState<Draft>(
+    () =>
+      (required &&
+        s.drafts?.find((x) => x.lesson === l.id && x.version === l.version)) ||
+      beginLesson(l),
+  )
+  const [leave, confirm] = useState(false),
+    [busy, wait] = useState(false),
+    [result, done] = useState<any>()
+  const [saveError, problem] = useState('')
+  const last = useRef(Date.now()),
+    started = useRef(Date.now()),
+    latest = useRef(d),
+    finished = useRef(false),
+    timer = useRef<number>(0)
+  const e = question(d, l.questions)
+  const index = l.questions.indexOf(e)
+  const show = !!d.feedback
+  const review = d.phase === 'review'
+  const speech = kind === 'speech' || e.kind === 'speak',
     audio = e.kind === 'listen' || e.kind === 'dictate',
-    speech = kind === 'speech' || e.kind === 'speak'
-  const match = e.kind === 'match' && !speech
+    build = !speech && ['build', 'order'].includes(e.kind),
+    match = e.kind === 'match' && !speech
+  const expected: Exercise =
+    kind === 'speech'
+      ? { ...e, kind: 'speak', options: [], accept: [e.target] }
+      : e
+  const choices = stableOptions(d, e)
+  const { typed, order } = d
   const pairs = e.target.split(' | ')
-  const val = match
-    ? order.length === pairs.length
-      ? order.map((i) => options[index][i]).join(' | ')
-      : ''
-    : speech
-      ? typed
-      : build
-        ? order.map((i) => options[index][i]).join(' ')
+  const val =
+    match && order.length !== pairs.length
+      ? ''
+      : match || build
+        ? order.map((i) => choices[i]).join(match ? ' | ' : ' ')
         : typed
-  const show = feedback !== null
-  const expected = kind === 'speech' ? { ...e, accept: [e.target] } : e
   const locale = s.courses.find((c) => c.id === s.profile.course)?.locale
-  useEffect(() => () => silence(), [index])
+  const seconds = useTimer(!!session.timed && !leave && !result)
+  const total = l.questions.length
+  const next = proceed(d, total)
+  const main = useRef<HTMLHeadingElement>(null)
+  const partial = useRef(0)
+  const reviewHelp = d.misses[e.id] || 0
+  const step =
+    d.phase +
+    '-' +
+    index +
+    '-' +
+    d.answers.length +
+    '-' +
+    d.corrections.length +
+    '-' +
+    reviewHelp
+  function elapsed() {
+    const ms = partial.current + Math.max(0, Date.now() - last.current)
+    partial.current = ms % 1000
+    return Math.floor(ms / 1000)
+  }
+  function write(data: Draft, instant = true) {
+    latest.current = data
+    update(data)
+    if (!required) return
+    window.clearTimeout(timer.current)
+    const save = () =>
+      savePosition(data, s, offline)
+        .then(() => problem(''))
+        .catch((err) => problem(err.message))
+    if (instant) void save()
+    else timer.current = window.setTimeout(save, 360)
+  }
+  function patch(values: Partial<Draft>) {
+    write(
+      { ...latest.current, ...values, revision: latest.current.revision + 1 },
+      false,
+    )
+  }
+  function arrange(order: number[]) {
+    patch({ order })
+  }
+  function type(typed: string) {
+    patch({ typed })
+  }
+  useEffect(() => {
+    if (!required) return
+    if (
+      latest.current.revision === 1 &&
+      !s.drafts?.some((x) => x.id === latest.current.id)
+    )
+      void savePosition(latest.current, s, offline).catch((err) =>
+        problem(err.message),
+      )
+    function save() {
+      if (finished.current) return
+      clearTimeout(timer.current)
+      const prev = latest.current
+      const x = {
+        ...prev,
+        revision: prev.revision + 1,
+        seconds: prev.seconds + elapsed(),
+      }
+      last.current = Date.now()
+      latest.current = x
+      void savePosition(x, s, offline).catch(() => {})
+    }
+    function visibility() {
+      if (document.hidden) save()
+      else last.current = Date.now()
+    }
+    window.addEventListener('pagehide', save)
+    document.addEventListener('visibilitychange', visibility)
+    return () => {
+      window.removeEventListener('pagehide', save)
+      document.removeEventListener('visibilitychange', visibility)
+      clearTimeout(timer.current)
+      if (latest.current.revision > 1) save()
+    }
+  }, [required, offline])
+  useEffect(() => {
+    if (!show) {
+      window.scrollTo(0, 0)
+      main.current?.focus({ preventScroll: true })
+      started.current = Date.now()
+    }
+    return () => silence()
+  }, [step, show])
+  useEffect(() => {
+    if (show)
+      document.querySelector('.correction')?.scrollIntoView({ block: 'start' })
+  }, [show])
+  async function pause() {
+    clearTimeout(timer.current)
+    wait(true)
+    try {
+      if (required) {
+        const x = {
+          ...latest.current,
+          seconds: latest.current.seconds + elapsed(),
+          revision: latest.current.revision + 1,
+        }
+        last.current = Date.now()
+        latest.current = x
+        await savePosition(x, s, offline)
+        await reload()
+      }
+      finished.current = true
+      exit()
+    } catch (err: any) {
+      toast(err.message)
+    } finally {
+      wait(false)
+    }
+  }
   async function advance() {
     if (busy) return
-    if (!show) {
-      if (!val.trim()) return
-      check(accepts(expected, val))
-      set([
-        ...record,
-        {
-          id: e.id,
-          value: val,
-          seconds: Math.min(3600, Math.round((Date.now() - ts.current) / 1000)),
-        },
-      ])
+    const current = latest.current
+    const now = { ...current, seconds: current.seconds + elapsed() }
+    last.current = Date.now()
+    if (d.phase === 'intro') {
+      write(proceed(now, total)!)
       return
     }
-    if (index < l.questions.length - 1) {
-      next(index + 1)
-      type('')
-      arrange([])
-      check(null)
-      ts.current = Date.now()
+    if (!show) {
+      if (!val.trim()) return
+      write(
+        checkAnswer(
+          now,
+          expected,
+          val,
+          Math.min(3600, Math.round((Date.now() - started.current) / 1000)),
+          required,
+        ),
+      )
+      return
+    }
+    const after = proceed(now, total)
+    if (after) {
+      write(after)
       return
     }
     wait(true)
+    clearTimeout(timer.current)
     try {
       const r = await sendRun(
         {
           lesson: l.id,
           version: l.version,
-          id: id.current,
+          id: d.id,
           kind,
-          answers: record,
+          answers: d.answers,
+          corrections: d.corrections,
+          retries: d.misses,
+          seconds: now.seconds,
         },
         s,
       )
-      done(r)
+      finished.current = true
+      update(now)
       await reload()
-    } catch (error: any) {
-      toast(error.message)
+      done(r)
+      window.scrollTo(0, 0)
+    } catch (err: any) {
+      toast(err.message)
     } finally {
       wait(false)
     }
   }
   if (result)
-    return (
-      <div className="center finish">
-        <img src="/pip.svg" alt="Pip" />
-        <h1>
-          {result.queued
-            ? 'Saved for sync'
-            : kind === 'lesson'
-              ? 'Lesson complete!'
-              : kind === 'assessment'
-                ? 'Level check complete!'
-                : 'Practice complete!'}
-        </h1>
-        <p>{l.title}</p>
-        <div className="row">
-          <div className="card">
-            <b>{result.queued ? 'Pending' : '+' + result.xp + ' XP'}</b>
-            <small>Experience</small>
-          </div>
-          <div className="card">
-            <b>
-              {result.score} / {result.total}
-            </b>
-            <small>Correct</small>
-          </div>
-        </div>
-        {kind === 'assessment' && (
-          <p>
-            {result.score / result.total >= 0.8
-              ? 'Try the next unit.'
-              : 'Revisit these topics and try again.'}{' '}
-            This checks available lessons and does not certify a CEFR level.
-          </p>
-        )}
-        {result.ad && (
-          <div className="testad">
-            <small>Test advertisement</small>Paper Trail · A notebook for your
-            next adventure.
-          </div>
-        )}
-        <button className="primary big" onClick={exit}>
-          Done <ArrowRight />
-        </button>
-        <button
-          className="link"
-          onClick={() => {
-            exit()
-            go('practice')
-          }}
-        >
-          More practice
-        </button>
-      </div>
-    )
+    return <Result session={session} d={d} result={result} exit={exit} />
   return (
     <section className="player">
-      <div className="row">
+      <div className="row playerTop">
         <button
           aria-label="Exit"
           className="round"
@@ -183,11 +260,13 @@ export function Player({
         >
           <X />
         </button>
-        <Progress n={index + (show ? 1 : 0)} total={l.questions.length} />
+        <Progress n={d.answers.length - d.queue.length} total={total} />
         <b>
           {session.timed
             ? seconds + 's'
-            : index + 1 + ' / ' + l.questions.length}
+            : d.phase !== 'first'
+              ? d.queue.length + ' left'
+              : index + 1 + ' / ' + total}
         </b>
         <button
           title="Report a problem"
@@ -197,15 +276,37 @@ export function Player({
           <Flag />
         </button>
       </div>
+      {saveError && <p role="alert">{saveError}</p>}
       {leave ? (
-        <div className="center">
-          <h2>Leave this session?</h2>
-          <p>Only completed sessions are saved.</p>
+        <div className="center pausePanel">
+          <img src="/pip.svg" alt="" />
+          <h2>{required ? 'Take a break?' : 'Leave this session?'}</h2>
+          <p>
+            {required
+              ? 'Your answers and remaining corrections will be saved.'
+              : 'Only completed practice sessions are saved.'}
+          </p>
           <button className="primary" onClick={() => confirm(false)}>
             Keep learning
           </button>
-          <button className="link" onClick={exit}>
-            Leave
+          <button className="link" disabled={busy} onClick={pause}>
+            {required ? 'Save and pause' : 'Leave'}
+          </button>
+        </div>
+      ) : d.phase === 'intro' ? (
+        <div className="center pausePanel">
+          <img src="/pip.svg" alt="" />
+          <span className="label">One more step</span>
+          <h1 ref={main} tabIndex={-1}>
+            Let’s revisit {d.queue.length}{' '}
+            {d.queue.length === 1 ? 'answer' : 'answers'}
+          </h1>
+          <p>
+            Practise each one until it’s right. Take as many tries as you need.
+            Your first-try score stays the same.
+          </p>
+          <button className="primary big" onClick={advance}>
+            Start review <ArrowRight />
           </button>
         </div>
       ) : (
@@ -216,17 +317,38 @@ export function Player({
             advance()
           }}
         >
-          <div className="label">{l.title}</div>
-          <h1>
-            {speech
-              ? 'Say the phrase'
-              : build
-                ? 'Build the translation'
-                : e.kind === 'translate'
-                  ? 'Translate the phrase'
-                  : e.kind === 'blank'
-                    ? 'Fill in the blank'
-                    : e.prompt}
+          <div className="label">
+            {review ? 'Mistake review · ' + d.queue.length + ' left' : l.title}
+          </div>
+          {review && !show && reviewHelp > 1 && (
+            <div className="feedback">
+              <b>{reviewHelp === 2 ? 'Hint' : 'Guided practice'}</b>
+              <p>
+                <Words
+                  smart
+                  hide={assessment}
+                  text={reviewHelp === 2 ? l.note : e.explain}
+                />
+              </p>
+              {reviewHelp >= 3 && (
+                <>
+                  <b>Try “{expected.accept[0]}”</b> <Speak text={e.target} />
+                </>
+              )}
+            </div>
+          )}
+          <h1 ref={main} tabIndex={-1}>
+            {speech ? (
+              'Say the phrase'
+            ) : build ? (
+              'Build the translation'
+            ) : e.kind === 'translate' ? (
+              'Translate the phrase'
+            ) : e.kind === 'blank' ? (
+              'Fill in the blank'
+            ) : (
+              <Readable text={e.prompt} hide={assessment} />
+            )}
           </h1>
           {e.kind === 'image' && !speech ? (
             <Picture name={e.target} />
@@ -241,8 +363,7 @@ export function Player({
               />
               <details key={index} open={s.profile.prefs.mute || undefined}>
                 <summary>Show transcript</summary>
-                {!e.script && <WordAudio text={e.target} />}
-                {e.script || e.target}
+                <Words text={e.script || e.target} hide={assessment} />
               </details>
             </div>
           ) : (
@@ -253,8 +374,19 @@ export function Player({
                 {speech || ['choice', 'image'].includes(e.kind) ? (
                   <>
                     <Speak text={e.target} role={e.speaker} />
-                    {e.target}
+                    <Words
+                      text={e.target}
+                      hide={assessment}
+                      meaning={l.words.find((w) => w[0] === e.target)?.[1]}
+                    />
                   </>
+                ) : e.kind === 'blank' ? (
+                  <span>
+                    <Words text={e.prompt.split(' · ')[0]} hide={assessment} />
+                    {e.prompt.includes(' · ')
+                      ? ' · ' + e.prompt.split(' · ').slice(1).join(' · ')
+                      : ''}
+                  </span>
                 ) : (
                   e.prompt
                 )}
@@ -263,7 +395,6 @@ export function Player({
           )}
           {speech && (
             <>
-              <WordAudio text={e.target} />
               <Recorder key={index} prompt={e.target} />
               <small>
                 Speech recognition may send audio to your device provider. You
@@ -288,7 +419,7 @@ export function Player({
                   key={i}
                   onClick={() => arrange(order.filter((x) => x !== i))}
                 >
-                  {options[index][i]}
+                  {choices[i]}
                 </button>
               ))}
             </div>
@@ -298,16 +429,18 @@ export function Player({
               <div className="card stack">
                 {pairs.map((k, i) => (
                   <div className="row split" key={k}>
-                    <b>{k}</b>
+                    <b>
+                      <Words text={k} hide={assessment} />
+                    </b>
                     <span>
-                      {options[index][order[i]] ||
+                      {choices[order[i]] ||
                         (order.length === i ? 'Choose below' : '…')}
                     </span>
                   </div>
                 ))}
               </div>
               <div className="tiles">
-                {options[index].map((o, i) => (
+                {choices.map((o, i) => (
                   <button
                     type="button"
                     disabled={show || order.includes(i)}
@@ -327,9 +460,9 @@ export function Player({
                 Undo last pair
               </button>
             </>
-          ) : options[index].length && !speech ? (
+          ) : choices.length && !speech ? (
             <div className={build ? 'tiles' : 'options'}>
-              {options[index].map((o, i) => (
+              {choices.map((o, i) => (
                 <button
                   type="button"
                   className={
@@ -348,53 +481,66 @@ export function Player({
             <input
               aria-label="Your answer"
               autoComplete="off"
+              maxLength={800}
               placeholder="Type your answer"
               value={typed}
               onChange={(ev) => type(ev.target.value)}
               disabled={show}
             />
           )}
+          {!show &&
+            val &&
+            choices.length > 0 &&
+            (build ||
+              ['context', 'dialogue', 'correct'].includes(e.kind) ||
+              l.words.some(([term]) => term === typed)) && (
+              <div className="modelLine row">
+                <Speak text={val} />
+                <Words text={val} hide={assessment} />
+              </div>
+            )}
           {show && (
-            <div
-              role="status"
-              className={'feedback ' + (feedback ? 'good' : 'oops')}
-            >
-              <b>
-                {feedback
-                  ? 'Nicely done!'
-                  : 'One answer is “' + expected.accept[0] + '”'}
-              </b>
-              <div>{e.explain}</div>
-            </div>
+            <Note
+              e={expected}
+              l={l}
+              answer={d.feedback!.value}
+              speech={speech}
+              assessment={assessment}
+            />
           )}
           {speech && show && (
-            <div className="stack">
-              <Feedback target={e.target} value={typed} />
-              <button
-                type="button"
-                className="link"
-                onClick={() => {
-                  check(null)
-                  type('')
-                  set(record.slice(0, -1))
-                  ts.current = Date.now()
-                }}
-              >
-                Repeat phrase
-              </button>
-            </div>
+            <Feedback target={e.target} value={d.feedback!.value} />
           )}
-          <button disabled={!val.trim() || busy} className="primary big">
+          {kind === 'speech' && show && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() =>
+                write({
+                  ...d,
+                  answers: d.answers.slice(0, -1),
+                  feedback: undefined,
+                  typed: '',
+                })
+              }
+            >
+              Try speaking again
+            </button>
+          )}
+          <button
+            disabled={(!show && !val.trim()) || busy}
+            className="primary big"
+          >
             {busy
               ? 'Saving…'
               : show
-                ? index === l.questions.length - 1
-                  ? 'Finish'
-                  : 'Continue'
+                ? next
+                  ? 'Continue'
+                  : 'Finish'
                 : 'Check answer'}
             <ArrowRight />
           </button>
-          {kind !== 'assessment' && (
+          {!assessment && (
             <details className="card" key={'study' + index}>
               <summary>Study dialogue & grammar</summary>
               <Dialogue lesson={l} />

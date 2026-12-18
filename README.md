@@ -8,6 +8,14 @@ A working internal language-learning release for browsers, with iOS and Android 
 
 English speakers can study Spanish (Spain), German, Italian and French. Each language has 20 A1 units, five A2 units, three B1 units and three B2 units. With the earlier foundations, a fresh installation has **1,046 lessons and 10,708 exercises**. Every level is awaiting human review. See [coverage and next batches](docs/COURSES.md) and [neural speech setup](docs/SPEECH.md).
 
+## Follow your path
+
+Scroll from A1 to B2 on one illustrated path. The current lesson opens from the highlighted node or the dashboard. Use **Current lesson** to jump back after exploring. Each unit shows progress and the Plus badge identifies paid lessons.
+
+Tap an underlined word for pronunciation, an English meaning and replay. Use the speaker for the complete line. Select **Exit → Save and pause** to continue on another signed-in device. Mistakes come back before the lesson ends. Hints grow more specific with each attempt. The summary keeps your first score separate from the corrections. **Practice → Mistake review** lets you revisit these exercises for free.
+
+See the [learner guide](docs/COURSES.md) for grading details and the [speech guide](docs/SPEECH.md) for optional neural audio. Fresh checkouts use available regional device voices until recordings are prepared.
+
 ## Start locally
 
 Use Node.js 24 LTS or a compatible newer release and npm. On Windows, double-click **Start Piplo.cmd** in the project folder. On the first run from an extracted archive it installs dependencies and builds the app. A terminal alternative, from this directory, is
@@ -24,7 +32,7 @@ Open [the learning dashboard](http://127.0.0.1:4180) or [the introduction](http:
 
 1. Start a Spanish lesson. Answer, check, and read the feedback. Click the transcript option to learn without audio. Complete the lesson and refresh. The next lesson, XP and streak come from the server.
 2. Open the account avatar and create an account to keep your guest progress. A new sign-in to a different account switches histories. In local development, email verification and reset links go to **.data-mail.log** in this folder unless SMTP is configured. Open the matching link within 30 minutes. Use fictitious test data.
-3. Choose German, French or Italian using the flag. Select A2. Try the preview, then select its second lesson. Try a Plus or Premium local test subscription, revisit the unit, and cancel under Membership. The default simulation never asks for card details. Free Spanish content stays available after mistakes. A clearly labeled test placement appears after every second completed lesson on Free by default.
+3. Choose German, French or Italian using the flag. Scroll to the blue A2 sailboat. Try the preview, then select its second lesson. Try a Plus or Premium local test subscription, revisit the unit, and cancel under Membership. The default simulation never asks for card details. Free Spanish content stays available after mistakes. A clearly labeled test placement appears after every second completed lesson on Free by default.
 4. With a paid test plan, go to Settings and download the selected course. After the service worker installs, try a lesson offline in the same browser. Reconnect while the app is open. The server checks its revision and membership before awarding credit. Do not clear browser data with pending work.
 5. Try Practice, Library, AI Tutor and Progress. Guided dialogue works with no API key. Live AI requires explicit server configuration and a verified account. Optional rankings and reminders start off.
 
@@ -52,7 +60,7 @@ Sign in with the verified account at [the staff workspace](http://127.0.0.1:4180
 | Location | Responsibility |
 | --- | --- |
 | client/ and public/ | React screens, design, speech, downloads and original art |
-| shared/model.ts | Shared lesson types, text checking, XP, intervals and local calendar |
+| shared/ | Lesson types, grading, retry queue, word segmentation, XP, intervals and local calendar |
 | server/ | Express API, authentication, PostgreSQL, authorization, editor, billing, tutor |
 | migrations/ and content/ | Relational schema, RLS, catalog and original exercises |
 | android/ and ios/ | Capacitor projects with icons, permissions and native plugin wiring |
@@ -64,4 +72,4 @@ Read [architecture](docs/ARCHITECTURE.md), [known limitations](docs/LIMITS.md), 
 
 ## Browser previews
 
-[Desktop](docs/screens/desktop.png) · [Tablet](docs/screens/tablet.png) · [Phone](docs/screens/mobile.png) · [B2 dialogue](docs/screens/dialogue.png)
+[Desktop](docs/screens/desktop.png) · [Tablet](docs/screens/tablet.png) · [Phone](docs/screens/mobile.png) · [Word meanings](docs/screens/words.png) · [Corrections](docs/screens/corrections.png) · [B2 dialogue](docs/screens/dialogue.png)

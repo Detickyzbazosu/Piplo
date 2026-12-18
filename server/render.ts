@@ -41,6 +41,7 @@ try {
     limit,
     draft,
     (c) => !process.env.AUDIO_LANG || c.locale === process.env.AUDIO_LANG,
+    process.argv.includes('--words'),
   )
   console.log(result)
   if (result.failed) process.exitCode = 1

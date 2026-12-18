@@ -13,6 +13,7 @@ export const api = async (name: string, body: any = {}) => {
     {
       method: 'POST',
       credentials: 'include',
+      keepalive: name === 'checkpoint' && JSON.stringify(body).length < 28000,
       headers: { 'Content-Type': 'application/json', 'X-Piplo': '1' },
       body: JSON.stringify(body),
     },
@@ -173,6 +174,9 @@ export function local() {
 }
 export function pickLesson(s: State) {
   return (
+    (s.drafts?.length
+      ? s.lessons.find((l) => l.id === s.drafts?.[0]?.lesson && !l.locked)
+      : undefined) ||
     s.lessons.find(
       (l) => !l.done && !l.locked && l.number >= (s.placement || 1),
     ) ||

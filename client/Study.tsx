@@ -1,3 +1,4 @@
+import { Words } from './Words'
 import { Dialogue } from './Dialogue'
 import { useState } from 'react'
 import {
@@ -40,10 +41,12 @@ export function recommend(s: State) {
     Career: [8, 6],
     Exams: [12, 11],
   }
+  const mastery = new Map(s.mastery.map((m) => [m.exercise, m]))
+  const current = pickLesson(s)?.id
   const priority = (l: (typeof ready)[number]) =>
     l.questions.reduce(
       (v, e) => {
-        const m = s.mastery.find((m) => m.exercise === e.id)
+        const m = mastery.get(e.id)
         return (
           v +
           (m?.ready ? 12 : 0) +
@@ -52,7 +55,7 @@ export function recommend(s: State) {
         )
       },
       (topic[s.profile.prefs.goal]?.includes(l.number) ? 3 : 0) +
-        (l.id === pickLesson(s)?.id ? 2 : 0),
+        (l.id === current ? 2 : 0),
     )
   return [...ready].sort((a, b) => priority(b) - priority(a))[0]
 }
@@ -253,7 +256,12 @@ export function Study() {
         {test ? (
           <div className="card stack">
             <Progress n={i} total={tests.length} />
-            <h2>{test.target}</h2>
+            <div className="row modelLine">
+              <Speak text={test.target} />
+              <h2>
+                <Words text={test.target} hide />
+              </h2>
+            </div>
             {test.options.map((o: string) => (
               <button
                 className="secondary"
@@ -299,10 +307,18 @@ export function Study() {
     return (
       <Page title="Flashcards">
         <Progress n={(i % words.length) + 1} total={words.length} />
-        <button className="card center flash" onClick={() => flip(!back)}>
-          <small>{back ? 'Meaning' : 'Phrase'} · Tap to flip</small>
-          <h1>{w[back ? 1 : 0]}</h1>
-        </button>
+        <div className="card center flash" onClick={() => flip(!back)}>
+          <button
+            className="link"
+            onClick={(e) => {
+              e.stopPropagation()
+              flip(!back)
+            }}
+          >
+            {back ? 'Meaning' : 'Phrase'} · Tap to flip
+          </button>
+          <h1>{back ? w[1] : <Words text={w[0]} meaning={w[1]} />}</h1>
+        </div>
         <div className="row split">
           <Speak text={w[0]} />
           <button
@@ -380,7 +396,9 @@ export function Study() {
             {terms.slice(0, limit * 4).map(([word, en], j) => (
               <div key={j} className="row split">
                 <div>
-                  <b>{word}</b>
+                  <b>
+                    <Words text={word} meaning={en} />
+                  </b>
                   <small>{en}</small>
                 </div>
                 <Speak text={word} />
@@ -397,14 +415,22 @@ export function Study() {
     )
   }
   const best = recommend(s)
+  const missed = new Map(
+    s.mastery
+      .filter((m) => m.misses > 0)
+      .map((m) => [m.exercise, Date.parse(m.due)]),
+  )
+  const scheduled = (id: string) => missed.get(id) ?? Infinity
+  const due = (id: string) => Number(scheduled(id) <= Date.now())
   const mistakes = available
-    .map((l) => ({
-      ...l,
-      questions: l.questions.filter((e) =>
-        s.mastery.some((m) => m.exercise === e.id && m.level === 0),
-      ),
-    }))
+    .map((l) => {
+      const questions = l.questions
+        .filter((e) => missed.has(e.id))
+        .sort((a, b) => scheduled(a.id) - scheduled(b.id))
+      return { ...l, questions, due: questions.filter((e) => due(e.id)).length }
+    })
     .filter((l) => l.questions.length)
+    .sort((a, b) => scheduled(a.questions[0].id) - scheduled(b.questions[0].id))
   const picked = available.find((l) => l.id === custom) || best
   return (
     <Page
@@ -414,7 +440,9 @@ export function Study() {
       <div className="card stack">
         <span className="label">Suggested review</span>
         <h2>{best.title}</h2>
-        <p>{best.note}</p>
+        <p>
+          <Words text={best.note} smart />
+        </p>
         <button className="primary" onClick={() => start(best, 'practice')}>
           Practice now <ArrowRight />
         </button>
@@ -445,24 +473,25 @@ export function Study() {
       <Tile
         icon={Target}
         title="Mistake review"
-        sub={
-          s.plan === 'free'
-            ? 'Included with Plus'
-            : mistakes.length + ' lessons to review'
-        }
+        sub={mistakes.length + ' lessons · Spaced review'}
         color="pink"
-        onClick={() => go(s.plan === 'free' ? 'plans' : 'mistakes')}
+        onClick={() => go('mistakes')}
       />
       {page === 'mistakes' &&
-        s.plan !== 'free' &&
         (mistakes.length ? (
           mistakes.map((l) => (
             <Tile
               key={l.id}
               title={l.title}
               icon={Brain}
-              sub={l.questions.length + ' to review'}
-              onClick={() => start(l, 'review')}
+              sub={
+                l.questions.length +
+                ' to review · ' +
+                (l.due ? l.due + ' due now' : 'Practise early')
+              }
+              onClick={() =>
+                start(l, s.plan === 'free' ? 'practice' : 'review')
+              }
             />
           ))
         ) : (

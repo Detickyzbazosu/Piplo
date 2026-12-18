@@ -15,8 +15,9 @@ Each numbered commit is a development checkpoint. The initial milestone is a rev
 
 12. [x] Specify 440 unit objectives and grammar sequences, seed the first dialogue unit in each language and automate batch checks.
 13. [x] Add 124 draft units, graded level checks, speech previews, permission checks, downloadable clips and unit review.
-14. [ ] Continue from [A2-06, B1-04 and B2-04](COURSES.md). Commission bilingual review, record corrections and pilot each level.
-15. [ ] Review voice licensing and regional pronunciation, provision private storage and verify real cloud synthesis only after budget approval.
+14. [x] Add an illustrated A1–B2 path, word meanings and playback, resumable lessons, mandatory mistake review and first-attempt summaries.
+15. [ ] Continue from [A2-06, B1-04 and B2-04](COURSES.md). Commission bilingual review, record corrections and pilot each level.
+16. [ ] Review voice licensing and regional pronunciation, provision private storage and verify real cloud synthesis only after budget approval.
 
 ## Product direction
 After internal trials, commission bilingual review and pilot A1 assessments. Expand to additional instruction languages including Slovak. Calibrate assessment difficulty and evaluate speaking and writing with learners before expanding beyond B2. Require editorial sign-off per course. Publish nothing from a development build.

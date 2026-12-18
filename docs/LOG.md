@@ -1,10 +1,17 @@
 # Implementation log
 Track changes, checks and limits by phase here. Release status is internal development only.
 
-## Latest verification · regional courses
+## Latest verification · learning path and lesson review
+
+- Added continuous level paths, word pronunciation, contextual definitions, instant feedback, saved review queues, first-attempt scoring and completion summaries. Updated the [browser previews](../README.md#browser-previews).
+- The local build passed 21 unit and API tests and 17 Chrome tests. These cover repeated mistakes, two signed-in sessions, isolation between learners, conflicting edits, replay protection, offline resume, four-language word and sentence controls, assessment privacy and returning to a distant B2 lesson. The four-language browser tests capture device speech calls. Separate checks used real MP3s.
+- Added 510 local word recordings. Chrome decoded all 1,330 local MP3s and detected signal in each. A Spanish word and replay used one request, followed by a separate request for its complete sentence. The German test downloaded 278 recordings in 35 requests and played both dialogue turns offline. Automated checks cannot assess regional pronunciation or the accuracy of translations.
+- Backed up the embedded database and applied migrations twice. Compared the existing history, exercise attempts, mastery, enrollments, profiles, subscriptions, lesson structure and exercise IDs before and after. All were preserved. The web build synchronized to the Android and iOS projects. Physical devices, signed binaries and external production services remain untested.
+
+## Earlier verification · regional courses
 
 - The fresh in-memory import produced 1,046 lessons and 10,708 exercises. The regional paths cover 124 draft units. All 54 existing lessons passed the same structural checks after correcting a Spanish duplicate option and handling legitimate spare tiles.
-- The latest run passed 17 TypeScript and HTTP tests, 11 Playwright tests and the mobile build and sync. The phone test exposed a course-switch race. The UI now waits for the selected course before offering lessons.
+- That run passed 17 TypeScript and HTTP tests, 11 Playwright tests and the mobile build and sync. The phone test exposed a course-switch race. The UI now waits for the selected course before offering lessons.
 - Local CPU synthesis produced 820 MP3 files. A separate Chrome check confirmed that both German B2 dialogue requests succeeded, with no overflow at 390 pixels. In a separate in-memory database, a Plus test account downloaded 152 encrypted German clips in 19 requests. With the browser offline both dialogue turns completed as MP3 playback.
 - The existing local database was backed up before migration and the loopback health check passed after restart. No live cloud storage, paid speech generation, connected tutoring, production billing, physical microphone, external PostgreSQL or native binary was tested here. Human review and regional pronunciation checks remain open. See [coverage and resume points](COURSES.md) and [speech operations](SPEECH.md).
 

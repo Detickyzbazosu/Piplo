@@ -1,6 +1,14 @@
+import { wordsIn } from '../shared/tokens.ts'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, writeFile, rename, stat } from 'node:fs/promises'
+import {
+  readdir,
+  mkdir,
+  readFile,
+  writeFile,
+  rename,
+  stat,
+} from 'node:fs/promises'
 import { z } from 'zod'
 import { tx, production, type Q } from './db.ts'
 import { requireThat, visible, type User } from './core.ts'
@@ -143,7 +151,7 @@ export async function listen(b: any, u: User) {
     return q(
       'select distinct v.fingerprint,v.object_key ' +
         join +
-        "join enrollments en on en.course=c.id join lesson_audio a on a.lesson=l.id join voice_assets v on v.fingerprint=a.fingerprint where v.state='ready' and v.fingerprint=any($1::text[]) and ($2 or not coalesce(l.paid_override,un.paid)) and " +
+        "join enrollments en on en.course=c.id join lesson_audio a on a.lesson=l.id join voice_assets v on v.fingerprint=a.fingerprint where v.state='ready' and v.locale=coalesce(c.accent,lang.locale) and v.fingerprint=any($1::text[]) and ($2 or not coalesce(l.paid_override,un.paid)) and " +
         visible,
       [ids, plan !== 'free'],
     )
@@ -168,7 +176,12 @@ export type Clip = {
   lessons: string[]
   id: string
 }
-export async function manifest(q: Q, engine: Engine, draft: boolean) {
+export async function manifest(
+  q: Q,
+  engine: Engine,
+  draft: boolean,
+  includeWords = false,
+) {
   const rows = await q(
     'select l.id,l.position,l.body,coalesce(c.accent,lang.locale) locale,lv.cefr,un.position unit_no,se.position section_no ' +
       join +
@@ -193,6 +206,29 @@ export async function manifest(q: Q, engine: Engine, draft: boolean) {
       if (!clip.lessons.includes(row.id)) clip.lessons.push(row.id)
       map.set(id, clip)
     }
+  }
+  if (includeWords) {
+    const words = new Map<string, Clip>()
+    for (const row of rows) {
+      if (!Object.hasOwn(cast, row.locale)) continue
+      const tokens = new Set<string>([
+        ...row.body.words.flatMap(([t]: string[]) => wordsIn(t)),
+        ...wordsIn(row.body.context || ''),
+      ])
+      for (const phrase of tokens) {
+        const id = fingerprint(engine, row.locale, 0, phrase)
+        const clip: Clip = words.get(id) || {
+          id,
+          locale: row.locale,
+          phrase,
+          slot: 0,
+          lessons: [],
+        }
+        clip.lessons.push(row.id)
+        words.set(id, clip)
+      }
+    }
+    for (const c of words.values()) map.set(c.id, c)
   }
   return [...map.values()]
 }
@@ -224,7 +260,9 @@ export async function indexLocal() {
         )
       ).map((x) => [x.fingerprint, x.n]),
     )
-    for (const clip of await manifest(q, local, true)) {
+    const files = new Set(await readdir(folder()))
+    for (const clip of await manifest(q, local, true, true)) {
+      if (!files.has(clip.id + '.mp3')) continue
       if (known.get(clip.id) === clip.lessons.length) continue
       const size = await stat(folder() + '/' + clip.id + '.mp3')
         .then((s) => s.size)
@@ -238,6 +276,7 @@ export async function renderBatch(
   limit: number,
   drafts = false,
   filter = (clip: Clip) => true,
+  wordsOnly = false,
 ) {
   if (
     !Number.isSafeInteger(engine.micros) ||
@@ -260,7 +299,24 @@ export async function renderBatch(
       'Configure private cloud storage before generating paid audio.',
     )
   }
-  const clips = (await tx((q) => manifest(q, engine, drafts))).filter(filter)
+  let clips = (await tx((q) => manifest(q, engine, drafts, wordsOnly))).filter(
+    filter,
+  )
+  if (wordsOnly) {
+    const ranked = new Map<string, Clip[]>()
+    for (const c of clips)
+      if (c.slot === 0 && wordsIn(c.phrase)[0] === c.phrase) {
+        if (!ranked.has(c.locale)) ranked.set(c.locale, [])
+        ranked.get(c.locale)!.push(c)
+      }
+    const groups = [...ranked.values()].map((g) =>
+      g.sort((a, b) => b.lessons.length - a.lessons.length),
+    )
+    clips = Array.from(
+      { length: Math.max(0, ...groups.map((g) => g.length)) },
+      (_, i) => groups.flatMap((g) => (g[i] ? [g[i]] : [])),
+    ).flat()
+  }
   let made = 0,
     skipped = 0,
     failed = 0

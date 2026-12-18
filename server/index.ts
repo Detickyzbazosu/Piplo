@@ -45,7 +45,7 @@ export async function createApp() {
     rateLimit({
       limit: 180,
       windowMs: 60000,
-      skip: (req) => req.path === '/listen',
+      skip: (req) => req.path === '/listen' || req.path === '/checkpoint',
     }),
     express.json({ limit: '96kb' }),
     (req, res, next) => {
@@ -81,6 +81,7 @@ export async function createApp() {
       next()
     },
   )
+  app.use('/api/checkpoint', rateLimit({ limit: 360, windowMs: 60000 }))
   app.use('/api/listen', rateLimit({ limit: 360, windowMs: 60000 }))
   app.use('/api/auth', rateLimit({ limit: 18, windowMs: 600000 }))
   app.post('/api/:name', async (req, res) => {

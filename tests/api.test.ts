@@ -116,7 +116,12 @@ test('enrollment, scoring, idempotency, study history and RLS', async () => {
   assert.equal(responses.filter((x) => x.replayed).length, 1)
   const second = run(s.lessons[1])
   second.answers[0].value = 'incorrect'
-  const result = await b('finish', second)
+  await b('finish', second, 409)
+  assert.equal((await b()).lessons[1].done, false)
+  const result = await b('finish', {
+    ...second,
+    corrections: [run(s.lessons[1]).answers[0]],
+  })
   assert.equal(result.ad, true)
   assert.equal(result.score, 9)
   const next = await b()
@@ -149,6 +154,79 @@ test('enrollment, scoring, idempotency, study history and RLS', async () => {
   )
   await b('finish', { ...r, id: crypto.randomUUID(), version: 45 }, 409)
   assert.equal((await b('finish', run(l))).xp, 0)
+})
+test('checkpoint preserves first attempts, isolates learners and requires correction before XP', async () => {
+  const b = browser(),
+    peer = browser(),
+    s = await b(),
+    l = s.lessons[0]
+  const { beginLesson, checkAnswer, proceed } =
+    await import('../shared/journey.ts')
+  let d = beginLesson(l)
+  for (const [i, e] of l.questions.entries()) {
+    d = checkAnswer(d, e, i === 0 ? 'incorrect' : e.accept[0], 2)
+    d = proceed(d, l.questions.length)!
+  }
+  assert.equal(d.phase, 'intro')
+  await b('checkpoint', d)
+  assert.equal((await b()).drafts[0].queue[0], l.questions[0].id)
+  assert.deepEqual((await peer()).drafts, [])
+  await b('checkpoint', { ...d, queue: [] }, 400)
+  const signIn = {
+    email: crypto.randomUUID() + '@example.com',
+    password: 'cross device test password',
+  }
+  await b('auth', { action: 'register', ...signIn, name: 'Nia' })
+  await peer('auth', { action: 'login', ...signIn })
+  assert.deepEqual((await peer()).drafts[0].queue, d.queue)
+  await peer('checkpoint', { ...d, typed: 'conflicting answer' }, 409)
+  const fake = { ...run(l), id: d.id }
+  await b('finish', fake, 409)
+  await b(
+    'finish',
+    { ...fake, answers: d.answers, corrections: [d.answers[0]] },
+    409,
+  )
+  const retry = checkAnswer(proceed(d, 10)!, l.questions[0], 'wrong again', 3)
+  await peer('checkpoint', retry)
+  assert.ok((await b('checkpoint', d)).stale)
+  assert.equal((await b()).runs.length, 0)
+  const final = checkAnswer(
+    proceed(retry, 10)!,
+    l.questions[0],
+    l.questions[0].accept[0],
+    3,
+  )
+  await b('checkpoint', final)
+  const submission = {
+    ...fake,
+    answers: final.answers,
+    corrections: final.corrections,
+    retries: final.misses,
+    seconds: 73,
+  }
+  const result = await b('finish', submission)
+  assert.deepEqual(
+    [result.score, result.corrected, result.xp, result.duration_seconds],
+    [9, 1, 19, 73],
+  )
+  assert.ok((await b('finish', submission)).replayed)
+  assert.ok((await b('checkpoint', final)).finished)
+  const completed = await b()
+  assert.equal(completed.runs.length, 1)
+  assert.equal(completed.drafts.length, 0)
+  assert.equal(
+    completed.mastery.find((x: any) => x.exercise === l.questions[0].id).misses,
+    1,
+  )
+  const exported = await b('export')
+  const missed = exported.attempts.find(
+    (x: any) => x.exercise === l.questions[0].id,
+  )
+  assert.deepEqual(
+    [missed.answer, missed.correction, missed.retries],
+    ['incorrect', l.questions[0].accept[0], 2],
+  )
 })
 test('locked units omit content, local billing, removal of ads, cancellation and expiration', async () => {
   const b = browser()
@@ -263,6 +341,13 @@ test('voice generation deduplicates, validates, accounts for budget and protects
     },
   }
   const clips = await tx((q) => manifest(q, engine, true))
+  const words = await tx((q) => manifest(q, engine, true, true))
+  const greeting = words.find(
+    (c) => c.locale === 'de-DE' && c.phrase === 'hallo',
+  )
+  assert.ok(greeting)
+  assert.ok(greeting.lessons.includes('depathA1u1l1'))
+  assert.equal(new Set(greeting.lessons).size, greeting.lessons.length)
   const paid = clips.find((c) => c.lessons.every((l) => l === 'depathB2u2l8'))!
   const free = clips.find((c) => c.lessons.includes('depathA1u1l1'))!
   const filter = (c: any) => c.id === paid.id || c.id === free.id

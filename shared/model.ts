@@ -59,6 +59,7 @@ export type Profile = {
   prefs: Record<string, any>
 }
 export interface State {
+  drafts?: import('./journey').Draft[]
   breakdown?: {
     cefr: string
     kind: string
@@ -208,6 +209,20 @@ export function assess<T extends { id: string; kind: string; script?: string }>(
   return result
 }
 export const submit = z.object({
+  seconds: z.number().int().min(0).max(2147483647).optional(),
+  corrections: z
+    .array(
+      z.object({
+        id: text,
+        value: z.string().max(800),
+        seconds: z.number().int().min(0).max(3600),
+      }),
+    )
+    .max(40)
+    .optional(),
+  retries: z
+    .record(z.string().max(500), z.number().int().min(1).max(10000000))
+    .optional(),
   id: z.string().uuid(),
   lesson: text,
   version: z.number().int(),

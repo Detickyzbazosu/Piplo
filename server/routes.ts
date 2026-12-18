@@ -1,3 +1,4 @@
+import { checkpoint } from './learn.ts'
 import { listen } from './audio.ts'
 import type { Express } from 'express'
 import type { Action } from './core.ts'
@@ -7,6 +8,7 @@ export const extra: Record<string, Action> = {
   admin,
   begin,
   listen,
+  checkpoint,
 }
 export function webhooks(app: Express) {
   registerStripe(app)

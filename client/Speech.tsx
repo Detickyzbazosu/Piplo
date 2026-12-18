@@ -72,6 +72,8 @@ async function speakLine(
         v.lang.replace('_', '-') === locale && (!offline || v.localService),
     )
   if (voices.length) a.voice = voices[slot % voices.length]
+  else if (offline || speechSynthesis.getVoices().length)
+    throw Error('Regional voice unavailable')
   a.lang = locale
   a.rate = slow ? 0.82 : 1
   return new Promise<void>((ok, fail) => {
@@ -81,6 +83,15 @@ async function speakLine(
       fail(Error('No suitable voice available. Use the transcript.'))
     speechSynthesis.speak(a)
   })
+}
+export function playWord(
+  s: State,
+  word: string,
+  locale: string,
+  offline: boolean,
+) {
+  silence()
+  return speakLine(s, word, locale, 0, false, version, offline)
 }
 function lines(text: string) {
   return text

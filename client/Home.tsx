@@ -1,53 +1,17 @@
-import { useState } from 'react'
+import { Trail } from './Trail'
+import { Words } from './Words'
 import {
   ArrowRight,
-  CaretDown,
   Lightning,
   Target,
   Check,
-  HandWaving,
-  ChatCircleDots,
-  Heart,
-  Trophy,
-  CheckCircle,
-  CaretRight,
-  LockKey,
-  Play,
   Clock,
   BookOpen,
-  Star,
   BookmarkSimple,
   PencilSimple,
-  Fire,
-  Medal,
-  MapTrifold,
-  Headphones,
-  PaperPlaneTilt,
-  Books,
-  FlagCheckered,
 } from '@phosphor-icons/react'
 import { Progress, useApp, pickLesson, Speak } from './core'
-import { assess, stats, localDay } from '../shared/model'
-const icons = [
-  HandWaving,
-  ChatCircleDots,
-  Heart,
-  Trophy,
-  BookOpen,
-  Headphones,
-  PaperPlaneTilt,
-  FlagCheckered,
-]
-const colors = [
-  'teal',
-  'purple',
-  'pink',
-  'amber',
-  'blue',
-  'teal',
-  'purple',
-  'amber',
-]
+import { stats, localDay } from '../shared/model'
 function Aside() {
   const { s, go } = useApp(),
     p = s.profile.prefs
@@ -174,7 +138,9 @@ function Aside() {
             </div>
             <Speak text={word[0]} />
           </div>
-          <h2 dir="auto">{word[0]}</h2>
+          <h2 dir="auto">
+            <Words text={word[0]} meaning={word[1]} />
+          </h2>
           <span>{word[1]}</span>
           <BookOpen className="wordart" weight="duotone" />
         </section>
@@ -185,8 +151,6 @@ function Aside() {
 export function Home() {
   const { s, start, go } = useApp(),
     suggested = pickLesson(s)
-  const [selected, set] = useState(0),
-    [open, show] = useState(false)
   if (!suggested)
     return (
       <section className="card">
@@ -197,24 +161,8 @@ export function Home() {
         </button>
       </section>
     )
-  const units = [...new Map(s.lessons.map((l) => [l.number, l])).values()]
-  const unit =
-      selected && units.some((x) => x.number === selected)
-        ? selected
-        : suggested.number,
-    rows = s.lessons.filter((l) => l.number === unit)
-  const next =
-    rows.find((x) => !x.done && !x.locked) ||
-    rows.find((x) => !x.locked) ||
-    rows[0]
-  const level = next.cefr
-  const path = s.lessons.filter((x) => x.cefr === level)
-  const unlocked = path.filter((x) => !x.locked)
-  const check = assess(unlocked.map((x) => x.questions))
-  const previous = s.runs.find(
-    (x) => x.kind === 'assessment' && x.lesson === unlocked[0]?.id,
-  )
-  const done = rows.filter((l) => l.done).length
+  const next = suggested,
+    draft = s.drafts?.find((d) => d.lesson === next.id)
   const course = s.courses.find((c) => c.id === s.profile.course)
   return (
     <div className="dashboard">
@@ -222,7 +170,7 @@ export function Home() {
         <section className="hero">
           <div className="heroContent">
             <span className="eyebrow">
-              Unit {next.number} <i /> Lesson {next.position}
+              {next.cefr} <i /> Lesson {next.position}
             </span>
             <h1 className={next.title.length > 25 ? 'long' : ''}>
               {next.title}
@@ -231,169 +179,27 @@ export function Home() {
               className="primary big"
               onClick={() => (next.locked ? go('plans') : start(next))}
             >
-              {next.locked
-                ? 'View Plus'
-                : next.done
-                  ? 'Review lesson'
-                  : s.runs.length
-                    ? 'Continue'
-                    : 'Start lesson'}
+              {draft
+                ? 'Resume lesson'
+                : next.locked
+                  ? 'View Plus'
+                  : next.done
+                    ? 'Review lesson'
+                    : s.runs.length
+                      ? 'Continue'
+                      : 'Start lesson'}
               <ArrowRight weight="bold" />
             </button>
           </div>
         </section>
         <div className="row split pathTitle">
           <h2>Learning path</h2>
-          <div className="relative">
-            <button
-              aria-expanded={open}
-              className="selectButton"
-              onClick={() => show(!open)}
-            >
-              All units
-              <CaretDown weight="bold" />
-            </button>
-            {open && (
-              <button
-                aria-label="Close unit list"
-                className="dismiss"
-                onClick={() => show(false)}
-              />
-            )}
-            {open && (
-              <div className="popover units">
-                {units.map((l) => (
-                  <button
-                    className={unit === l.number ? 'current' : ''}
-                    key={l.unit}
-                    onClick={() => {
-                      set(l.number)
-                      show(false)
-                    }}
-                  >
-                    {l.number}. {l.heading}
-                    {l.locked && <LockKey />}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <span className="muted">
+            {s.lessons.filter((l) => l.done).length} / {s.lessons.length}{' '}
+            lessons
+          </span>
         </div>
-        <div className="levels row wrap">
-          {[...new Set(units.map((l) => l.cefr))].map((l) => (
-            <button
-              key={l}
-              aria-pressed={l === level}
-              onClick={() => {
-                const target = units.find((x) => x.cefr === l)!
-                set(target.number)
-                show(false)
-              }}
-            >
-              {l}
-            </button>
-          ))}
-          {check.length > 0 && (
-            <button
-              className="levelCheck"
-              onClick={() =>
-                start(
-                  {
-                    ...unlocked[0],
-                    title:
-                      level +
-                      ' progress check' +
-                      (path.length !== unlocked.length ? ' · Preview' : ''),
-                    questions: check,
-                  },
-                  'assessment',
-                )
-              }
-            >
-              {level}{' '}
-              {path.length !== unlocked.length
-                ? 'preview check'
-                : 'progress check'}
-              {previous ? ' · ' + previous.score + '/' + previous.total : ''}{' '}
-              <ArrowRight />
-            </button>
-          )}
-        </div>
-        <div className="card path">
-          <div className="unitHead">
-            <div>
-              <span className="label">
-                {level} · Unit {unit}
-                {course.status !== 'published' ? ' · Draft' : ''}
-              </span>
-              <h3>{rows[0]?.heading}</h3>
-              {next.unit_objective?.includes(' · ') &&
-                next.section === 'In conversation' && (
-                  <small>
-                    Focus · {next.unit_objective.split(' · ').at(-1)}
-                  </small>
-                )}
-            </div>
-            <div className="unitProgress">
-              <small>
-                {done} / {rows.length} lessons
-              </small>
-              <Progress n={done} total={rows.length} />
-            </div>
-          </div>
-          {rows.map((l, i) => {
-            const current = l.id === next.id && !l.done,
-              Icon = l.done ? Check : icons[((unit - 1) * 4 + i) % icons.length]
-            return (
-              <button
-                className={'lessonRow ' + (current ? 'next' : '')}
-                key={l.id}
-                onClick={() => (l.locked ? go('plans') : start(l))}
-              >
-                <span
-                  className={
-                    'node ' +
-                    (l.done
-                      ? 'teal'
-                      : colors[((unit - 1) * 4 + i) % colors.length])
-                  }
-                >
-                  <Icon weight={l.done ? 'bold' : 'duotone'} />
-                </span>
-                <span className="grow">
-                  <b>{l.title}</b>
-                  <small>
-                    {l.assessment === 'unit'
-                      ? 'Unit review'
-                      : 'Lesson ' + l.position}{' '}
-                    <i>•</i>{' '}
-                    {l.locked
-                      ? 'Plus'
-                      : l.done
-                        ? 'Completed'
-                        : l.questions.length + ' min'}
-                  </small>
-                </span>
-                {l.locked ? (
-                  <LockKey />
-                ) : current ? (
-                  <span className="play">
-                    <Play weight="fill" />
-                  </span>
-                ) : l.done ? (
-                  <CheckCircle weight="fill" color="var(--teal)" />
-                ) : (
-                  <CaretRight weight="bold" />
-                )}
-              </button>
-            )
-          })}
-        </div>
-        {unit < units.length && (
-          <button className="nextUnit" onClick={() => set(unit + 1)}>
-            Unit {unit + 1} · {units[unit].heading} <ArrowRight />
-          </button>
-        )}
+        <Trail next={next} />
         <small className="status">
           {course.status === 'published'
             ? 'Published'

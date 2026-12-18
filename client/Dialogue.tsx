@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Speak, WordAudio, Recorder } from './Speech'
+import { Words } from './Words'
+import { Speak, Recorder } from './Speech'
 import { useApp } from './core'
 import type { Lesson } from '../shared/model'
 export function Dialogue({ lesson: l }: { lesson: Lesson }) {
@@ -19,15 +20,19 @@ export function Dialogue({ lesson: l }: { lesson: Lesson }) {
           <div className="turn" key={i}>
             <b>{i % 2 ? 'B' : 'A'}</b>
             <div className="grow">
-              {part}
+              <Words
+                text={part}
+                meaning={l.words.find((w) => w[0] === part)?.[1]}
+              />
               <small>{l.words.find((w) => w[0] === part)?.[1]}</small>
-              <WordAudio text={part} />
             </div>
             <Speak text={part} role={i % 2} />
           </div>
         ))}
       </details>
-      <p>{l.note}</p>
+      <p>
+        <Words text={l.note} smart />
+      </p>
       {l.task && (
         <details>
           <summary>Independent writing & speaking</summary>
@@ -85,14 +90,14 @@ export function Dialogue({ lesson: l }: { lesson: Lesson }) {
                         {l.words.find((w) => w[0] === part)?.[1] ||
                           'Reveal line'}
                       </summary>
-                      {part}
+                      <Words text={part} />
                       <Speak text={part} role={role} />
                     </details>
                   </div>
                 ) : (
                   <div key={i} className="row">
                     <Speak text={part} role={i % 2} />
-                    {part}
+                    <Words text={part} />
                   </div>
                 ),
               )}

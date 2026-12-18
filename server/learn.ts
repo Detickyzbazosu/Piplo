@@ -1,3 +1,10 @@
+import { isDeepStrictEqual } from 'node:util'
+import {
+  draftSchema,
+  validDraft,
+  grade,
+  type Draft,
+} from '../shared/journey.ts'
 import { z } from 'zod'
 import { tx, production, type Q } from './db.ts'
 import {
@@ -8,7 +15,7 @@ import {
   prefs,
   type User,
 } from './core.ts'
-import { assess, accepts, schedule, points, submit } from '../shared/model.ts'
+import { assess, schedule, points, submit } from '../shared/model.ts'
 export const join =
   ' from lessons l join units un on un.id=l.unit join sections se on se.id=un.section join levels lv on lv.id=se.level join courses c on c.id=lv.course join languages lang on lang.code=c.target '
 export async function planFor(q: Q, id: string) {
@@ -81,7 +88,7 @@ export async function state(u: User) {
       for (const x of await q(
         'select distinct a.phrase,a.slot,a.fingerprint as id,v.engine ' +
           join +
-          "join lesson_audio a on a.lesson=l.id join voice_assets v on v.fingerprint=a.fingerprint where c.id=$1 and v.state='ready' and ($2 or not coalesce(l.paid_override,un.paid))",
+          "join lesson_audio a on a.lesson=l.id join voice_assets v on v.fingerprint=a.fingerprint where c.id=$1 and v.state='ready' and v.locale=coalesce(c.accent,lang.locale) and ($2 or not coalesce(l.paid_override,un.paid))",
         [course.id, plan !== 'free'],
       )) {
         ;(audio[x.phrase] ??= []).push({
@@ -103,6 +110,15 @@ export async function state(u: User) {
       courses,
       languages: await q('select * from languages where active order by name'),
       lessons,
+      drafts: (
+        await q('select payload from lesson_drafts order by updated desc')
+      )
+        .map((x) => x.payload)
+        .filter((d: Draft) =>
+          lessons.some(
+            (l) => l.id === d.lesson && l.version === d.version && !l.locked,
+          ),
+        ),
       breakdown:
         plan === 'free' || !course
           ? undefined
@@ -185,6 +201,63 @@ export async function update(b: any, u: User) {
     return {}
   }, u.id)
 }
+export async function checkpoint(input: any, u: User) {
+  const d = draftSchema.parse(input)
+  return tx(async (q) => {
+    await q('select user_id from profiles where user_id=$1 for update', [u.id])
+    if ((await q('select 1 from runs where id=$1', [d.id])).length)
+      return { finished: true }
+    const [lesson] = await q(
+      'select coalesce(l.paid_override,un.paid) paid,c.version ' +
+        join +
+        'join enrollments en on c.id=en.course where l.id=$1 and ' +
+        visible,
+      [d.lesson],
+    )
+    requireThat(
+      lesson && (!lesson.paid || (await planFor(q, u.id)) !== 'free'),
+      'Lesson unavailable.',
+    )
+    requireThat(lesson.version === d.version, 'Reopen the updated lesson.', 409)
+    const items = (
+      await q('select * from exercises where lesson=$1 order by position', [
+        d.lesson,
+      ])
+    ).map((e) => ({ ...e.data, id: e.id }))
+    requireThat(validDraft(d, items), 'Invalid lesson position.', 400)
+    const [old] = await q('select payload from lesson_drafts where lesson=$1', [
+      d.lesson,
+    ])
+    if (old?.payload.version === d.version) {
+      const current = old.payload as Draft
+      requireThat(
+        current.id === d.id,
+        'A lesson is already open on another device. Reload to resume.',
+        409,
+      )
+      if (current.revision > d.revision) return { stale: true }
+      if (current.revision === d.revision) {
+        requireThat(
+          isDeepStrictEqual(current, d),
+          'This lesson changed on another device. Reload to continue.',
+          409,
+        )
+        return { saved: true }
+      }
+      requireThat(
+        current.answers.every((a, i) => d.answers[i]?.value === a.value) &&
+          current.corrections.every((a, i) => d.corrections[i]?.id === a.id),
+        'Progress changed. Reload to resume.',
+        409,
+      )
+    }
+    await q(
+      'insert into lesson_drafts(user_id,lesson,payload) values($1,$2,$3) on conflict(user_id,lesson) do update set payload=$3,updated=now()',
+      [u.id, d.lesson, JSON.stringify(d)],
+    )
+    return { saved: true }
+  }, u.id)
+}
 export async function finish(input: any, u: User) {
   const b = submit.parse(input)
   return tx(async (q) => {
@@ -242,30 +315,80 @@ export async function finish(input: any, u: User) {
       'Check your submission.',
       400,
     )
-    const results = selected.map((e, i) =>
-      accepts(
-        b.kind === 'speech' ? { ...e.data, accept: [e.data.target] } : e.data,
-        b.answers[i].value,
-      ),
+    const results = selected.map(
+      (e, i) =>
+        grade(
+          b.kind === 'speech'
+            ? { ...e.data, accept: [e.data.target], options: [], kind: 'speak' }
+            : e.data,
+          b.answers[i].value,
+        ).ok,
     )
     const score = results.filter(Boolean).length
+    const fixed = b.corrections || []
+    if (b.kind === 'lesson') {
+      const [old] = await q(
+        'select payload from lesson_drafts where lesson=$1',
+        [b.lesson],
+      )
+      if (old?.payload.version === b.version) {
+        const d = old.payload as Draft
+        requireThat(
+          d.id === b.id &&
+            d.answers.every(
+              (a, i) =>
+                b.answers[i]?.id === a.id && b.answers[i].value === a.value,
+            ),
+          'Resume your saved lesson before finishing.',
+          409,
+        )
+      }
+      requireThat(
+        fixed.length === results.length - score &&
+          selected.every((e, i) => {
+            const correction = fixed.find((x) => x.id === e.id)
+            return (
+              results[i] || (correction && grade(e.data, correction.value).ok)
+            )
+          }),
+        'Correct each missed exercise before completing the lesson.',
+        409,
+      )
+      await q('delete from lesson_drafts where lesson=$1', [b.lesson])
+    } else requireThat(!fixed.length, 'Unexpected correction.', 400)
     const repeat = await q(
       "select 1 from runs where lesson=$1 and kind=$2 and ($2='lesson' or created>=current_date) limit 1",
       [b.lesson, b.kind],
     )
     const xp = points(b.kind, score, results.length, !!repeat.length)
     const [run] = await q(
-      'insert into runs(user_id,id,lesson,score,total,xp,kind) values($1,$2,$3,$4,$5,$6,$7) returning *',
-      [uid, b.id, b.lesson, score, results.length, xp, b.kind],
-    )
-    for (const [i, a] of b.answers.entries()) {
-      await q('insert into attempts values($1,$2,$3,$4,$5)', [
+      'insert into runs(user_id,id,lesson,score,total,xp,kind,duration_seconds,corrected) values($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *',
+      [
         uid,
         b.id,
-        a.id,
-        results[i],
-        a.seconds,
-      ])
+        b.lesson,
+        score,
+        results.length,
+        xp,
+        b.kind,
+        b.seconds ?? b.answers.reduce((n, a) => n + a.seconds, 0),
+        fixed.length,
+      ],
+    )
+    for (const [i, a] of b.answers.entries()) {
+      await q(
+        'insert into attempts(user_id,run,exercise,correct,seconds,answer,correction,retries) values($1,$2,$3,$4,$5,$6,$7,$8)',
+        [
+          uid,
+          b.id,
+          a.id,
+          results[i],
+          a.seconds,
+          a.value,
+          fixed.find((x) => x.id === a.id)?.value ?? null,
+          results[i] ? 0 : b.retries?.[a.id] || 1,
+        ],
+      )
       const [m] = await q('select level from mastery where exercise=$1', [a.id])
       const next = schedule(m?.level || 0, results[i], a.seconds)
       await q(
@@ -302,6 +425,7 @@ export async function personal(u: User) {
       'enrollments',
       'runs',
       'attempts',
+      'lesson_drafts',
       'mastery',
       'subscriptions',
       'payments',

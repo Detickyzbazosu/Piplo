@@ -1,5 +1,5 @@
 import type { State, Submission } from '../shared/model'
-import { accepts } from '../shared/model'
+import { grade, type Draft } from '../shared/journey'
 import { api } from './core'
 type Saved = { s: State; queue: Submission[] }
 let opened: Promise<IDBDatabase>
@@ -152,7 +152,39 @@ export async function fallback() {
     throw Error('Connect to Piplo or renew a downloaded course to continue.')
   return { ...d.s, audio: d.s.audio || {} }
 }
+let pending = Promise.resolve()
+export function savePosition(draft: Draft, s: State, offline: boolean) {
+  const send = async () => {
+    if (!offline)
+      try {
+        const r = await api('checkpoint', draft)
+        if (r.stale)
+          throw Error('Newer progress is available. Reload to continue.')
+        return
+      } catch (e) {
+        if (!(e instanceof TypeError)) throw e
+      }
+    const d = await read()
+    if (
+      !d ||
+      d.s.profile.user_id !== s.profile.user_id ||
+      d.s.profile.course !== s.profile.course ||
+      !d.s.subscription ||
+      Date.parse(d.s.subscription.expires) <= Date.now()
+    )
+      throw Error('Reconnect to save this lesson.')
+    d.s.drafts = [
+      draft,
+      ...(d.s.drafts || []).filter((x) => x.lesson !== draft.lesson),
+    ]
+    await write(d)
+  }
+  const job = pending.then(send)
+  pending = job.catch(() => {})
+  return job
+}
 export async function sync(s: State) {
+  await pending
   const d = await read()
   if (!d) return false
   if (d.s.profile.user_id !== s.profile.user_id) {
@@ -178,10 +210,35 @@ export async function sync(s: State) {
     d.queue.shift()
     await write(d)
   }
+  if (s.plan !== 'free' && s.profile.course === d.s.profile.course) {
+    for (const draft of d.s.drafts || []) {
+      const previous = s.drafts?.find((x) => x.lesson === draft.lesson)
+      if (
+        s.runs.some((x) => x.id === draft.id) ||
+        !s.lessons.some(
+          (l) =>
+            l.id === draft.lesson && !l.locked && l.version === draft.version,
+        )
+      )
+        continue
+      if (
+        !previous ||
+        (previous.id === draft.id && draft.revision > previous.revision)
+      ) {
+        await api('checkpoint', draft)
+        changed = true
+      }
+    }
+    if (!changed) {
+      d.s.drafts = s.drafts
+      await write(d)
+    }
+  }
   if (s.plan === 'free') await forget()
   return changed
 }
 export async function sendRun(b: Submission, s: State) {
+  await pending
   try {
     return await api('finish', b)
   } catch (e: any) {
@@ -199,7 +256,10 @@ export async function sendRun(b: Submission, s: State) {
     )
       throw Error('Reconnect to save this lesson.')
     if (!d.queue.some((x) => x.id === b.id)) d.queue.push(b)
-    if (b.kind === 'lesson') l.done = true
+    if (b.kind === 'lesson') {
+      l.done = true
+      d.s.drafts = d.s.drafts?.filter((x) => x.lesson !== b.lesson)
+    }
     await write(d)
     return {
       queued: true,
@@ -210,10 +270,10 @@ export async function sendRun(b: Submission, s: State) {
             ? d.s.lessons.flatMap((x) => x.questions)
             : l.questions
         ).find((x) => x.id === a.id)!
-        return accepts(
+        return grade(
           b.kind === 'speech' ? { ...e, accept: [e.target] } : e,
           a.value,
-        )
+        ).ok
       }).length,
     }
   }
