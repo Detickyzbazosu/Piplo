@@ -17,6 +17,33 @@ test('switch course, check paid restrictions and return to Spanish', async ({
   await page.getByText('Spanish', { exact: true }).click()
   await expect(page.locator('.hero')).toContainText('Greetings')
 })
+test('German B2 preview, transcript and graded level check at phone width', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 820 })
+  await page.goto('/')
+  await page.locator('.course > button').click()
+  await page.getByText('German', { exact: true }).click()
+  await page.getByRole('button', { name: 'B2', exact: true }).click()
+  await expect(page.locator('.course > button')).toContainText('German')
+  await expect(page.locator('.hero')).toContainText('A striking headline')
+  await page.locator('.lessonRow').first().click()
+  await page.getByText('Study dialogue & grammar').click()
+  await page.getByText('Conversation transcript').click()
+  await expect(page.locator('.turn')).toHaveCount(2)
+  await expect(page.locator('.turn').first()).toContainText('Lesesaal')
+  await expect(
+    page.getByRole('button', { name: 'Slow', exact: true }),
+  ).toBeVisible()
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360)
+  await page.getByLabel('Exit').click()
+  await page.getByText('Leave', { exact: true }).click()
+  await page.getByRole('button', { name: 'A1', exact: true }).click()
+  await page.getByRole('button', { name: /A1 progress check/ }).click()
+  await expect(page.locator('.player')).toContainText('1 / 12')
+})
 test('library, practice, goals and device settings', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Library', exact: true }).click()

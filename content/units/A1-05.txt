@@ -1,0 +1,13 @@
+Spell a name and confirm a number
+es|Use cómo to ask how a name is written and cuál to request a specific number. In ¿Cuál es el número? the question word carries an accent.
+de|Put the question word first and the verb second. Wie schreibt man das? asks about spelling. A yes or no question begins with the verb, as in Stimmt das?
+it|Come asks how. Quale becomes qual before è. Write qual è without an apostrophe. A final rise can turn a short statement into a question.
+fr|Use comment for how. Quel agrees with its noun. Ask quel numéro for a number but quelle lettre for a letter. In speech, c’est bien ça asks for confirmation.
+At the desk|Do you have a reservation?/Yes, for two nights.|¿Tiene una reserva?/Sí, para dos noches.|Haben Sie eine Reservierung?/Ja, für zwei Nächte.|Ha una prenotazione?/Sì, per due notti.|Vous avez une réservation ?/Oui, pour deux nuits.
+The family name|What name is it under?/It's under Vidal.|¿A qué nombre está?/Está a nombre de Vidal.|Auf welchen Namen bitte?/Auf den Namen Vidal.|A che nome è?/È a nome Vidal.|C’est à quel nom ?/C’est au nom de Vidal.
+Letter by letter|How do you spell that?/V, I, D, A, L.|¿Cómo se escribe?~¿Cómo se escribe eso?/V, I, D, A, L.|Wie schreibt man das?/V, I, D, A, L.|Come si scrive?/V, I, D, A, L.|Comment ça s’écrit ?/V, I, D, A, L.
+A tricky consonant|Does it start with a B?/No, with a V.|¿Empieza por be?/No, por uve.|Fängt das mit B an?/Nein, mit V.|Inizia con la B?/No, con la V.|Ça commence par un B ?/Non, par un V.
+Check the ending|Is there an E at the end?/No, it ends in L.|¿Hay una e al final?/No, termina en ele.|Steht am Ende ein E?/Nein, der Name endet auf L.|C’è una E alla fine?/No, finisce con la L.|Il y a un E à la fin ?/Non, ça finit par un L.
+The booking code|What's the booking number?/It's forty-two.|¿Cuál es el número de reserva?/Es el cuarenta y dos.|Wie lautet die Buchungsnummer?/Es ist die zweiundvierzig.|Qual è il numero della prenotazione?/È il quarantadue.|Quel est le numéro de réservation ?/C’est le quarante-deux.
+Reversed digits|Did you say twenty-four?/No, four and then two.|¿Ha dicho veinticuatro?/No, cuatro y luego dos.|Haben Sie vierundzwanzig gesagt?/Nein, vier und dann zwei.|Ha detto ventiquattro?/No, quattro e poi due.|Vous avez dit vingt-quatre ?/Non, quatre et puis deux.
+Read it back|Vidal, number forty-two. Is that right?/Yes, that's correct.|Vidal, número cuarenta y dos. ¿Es correcto?/Sí, es correcto.~Sí, así es.|Vidal, Nummer zweiundvierzig. Stimmt das?/Ja, das stimmt.|Vidal, numero quarantadue. È giusto?/Sì, è giusto.|Vidal, numéro quarante-deux. C’est bien ça ?/Oui, c’est bien ça.

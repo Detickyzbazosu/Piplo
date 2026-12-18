@@ -60,6 +60,7 @@ export function Study() {
   const { s, go, page, start, change } = useApp(),
     a = stats(s),
     p = s.profile.prefs
+  const [limit, showMore] = useState(12)
   const [query, search] = useState(''),
     [i, next] = useState(0),
     [back, flip] = useState(false),
@@ -75,7 +76,7 @@ export function Study() {
   const [tests] = useState(() =>
     available
       .filter((l) => l.cefr === 'A1' && l.questions[0]?.kind === 'choice')
-      .filter((_, idx) => idx % 8 === 0)
+      .filter((_, idx, all) => idx % Math.ceil(all.length / 8) === 0)
       .map((l) => ({
         ...l.questions[0],
         number: l.number,
@@ -283,6 +284,22 @@ export function Study() {
     )
   }
   if (page === 'library') {
+    const matches = (value: string) =>
+      value.toLowerCase().includes(query.toLowerCase())
+    const dialogues = available.filter((l) =>
+      matches(
+        l.title +
+          ' ' +
+          l.note +
+          ' ' +
+          l.context +
+          ' ' +
+          l.cefr +
+          ' ' +
+          l.heading,
+      ),
+    )
+    const terms = words.filter((w) => matches(w.join(' ')))
     return (
       <Page title="Library">
         <div className="row wrap">
@@ -293,6 +310,7 @@ export function Study() {
               onClick={() => {
                 next(j)
                 search('')
+                showMore(12)
               }}
             >
               {t}
@@ -306,41 +324,39 @@ export function Study() {
           aria-label="Search library"
           type="search"
           value={query}
-          onChange={(e) => search(e.target.value)}
+          onChange={(e) => {
+            search(e.target.value)
+            showMore(12)
+          }}
           placeholder="Search the library"
         />
         {i ? (
-          available
-            .filter((l) =>
-              (l.note + l.title + l.context)
-                .toLowerCase()
-                .includes(query.toLowerCase()),
-            )
-            .map((l) => (
-              <div key={l.id} className="card stack">
-                <h3>{l.title}</h3>
-                <Dialogue lesson={l} />
-                <button className="link" onClick={() => start(l)}>
-                  Open lesson
-                </button>
-              </div>
-            ))
+          dialogues.slice(0, limit).map((l) => (
+            <div key={l.id} className="card stack">
+              <h3>{l.title}</h3>
+              <Dialogue lesson={l} />
+              <button className="link" onClick={() => start(l)}>
+                Open lesson
+              </button>
+            </div>
+          ))
         ) : (
           <div className="card stack">
-            {words
-              .filter((w) =>
-                w.join(' ').toLowerCase().includes(query.toLowerCase()),
-              )
-              .map(([word, en], j) => (
-                <div key={j} className="row split">
-                  <div>
-                    <b>{word}</b>
-                    <small>{en}</small>
-                  </div>
-                  <Speak text={word} />
+            {terms.slice(0, limit * 4).map(([word, en], j) => (
+              <div key={j} className="row split">
+                <div>
+                  <b>{word}</b>
+                  <small>{en}</small>
                 </div>
-              ))}
+                <Speak text={word} />
+              </div>
+            ))}
           </div>
+        )}
+        {(i ? dialogues.length > limit : terms.length > limit * 4) && (
+          <button className="secondary" onClick={() => showMore(limit + 12)}>
+            Show more
+          </button>
         )}
       </Page>
     )

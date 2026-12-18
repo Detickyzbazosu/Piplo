@@ -16,6 +16,18 @@ test('syllabus has four distinct ordered paths and precise targets', () => {
 })
 test('each eight-lesson batch passes QA, including the summative exchange', () => {
   const groups = batches()
+  for (const lang of languages) {
+    const path = groups.filter((b) => b.lang === lang)
+    for (const level of levels) {
+      const section = path.filter((b) => b.level === level)
+      assert.ok(section.length >= 2)
+      if (level === 'A1') assert.equal(section.length, targets.A1)
+      assert.deepEqual(
+        section.map((b) => b.index),
+        section.map((_, i) => i + 1),
+      )
+    }
+  }
   for (const b of groups) {
     assert.equal(b.lessons.length, 8)
     assert.equal(b.lessons.at(-1)?.assessment, 'unit')

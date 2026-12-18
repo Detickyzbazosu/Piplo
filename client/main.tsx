@@ -67,6 +67,7 @@ function App() {
     [page, path] = useState(current),
     [msg, note] = useState(''),
     timer = useRef<any>(0),
+    [switching, switchCourse] = useState(false),
     [menu, open] = useState(''),
     [session, play] = useState<Session>(),
     [error, fail] = useState(''),
@@ -104,9 +105,15 @@ function App() {
     window.scrollTo(0, 0)
   }
   async function change(body: any, p?: string) {
-    await api('update', body)
-    await reload()
-    if (p) go(p)
+    const moving = body.course && body.course !== s?.profile.course
+    if (moving) switchCourse(true)
+    try {
+      await api('update', body)
+      await reload()
+      if (p) go(p)
+    } finally {
+      if (moving) switchCourse(false)
+    }
   }
   useEffect(() => {
     reload().catch((e) => fail(e.message))
@@ -314,7 +321,11 @@ function App() {
             <header>
               <div className="top">
                 <div className="row course">
-                  <button className="row" onClick={() => openMenu('courses')}>
+                  <button
+                    className="row"
+                    disabled={switching}
+                    onClick={() => openMenu('courses')}
+                  >
                     {c && <Country code={c.flag} />}
                     {c?.name || 'Courses'}
                     <CaretDown weight="bold" size={16} />
@@ -424,7 +435,9 @@ function App() {
                   Offline · Completed lessons will sync when connected.
                 </div>
               )}
-              {page === 'learn' ? (
+              {switching ? (
+                <p role="status">Loading course…</p>
+              ) : page === 'learn' ? (
                 <Home key={s.profile.course} />
               ) : page === 'more' ? (
                 <div className="stack">
