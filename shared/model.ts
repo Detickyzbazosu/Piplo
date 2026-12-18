@@ -59,6 +59,12 @@ export type Profile = {
   prefs: Record<string, any>
 }
 export interface State {
+  breakdown?: {
+    cefr: string
+    kind: string
+    correct: number
+    attempts: number
+  }[]
   audio: Record<string, { slot: number; id: string; engine: string }[]>
   providers: string[]
   profile: Profile

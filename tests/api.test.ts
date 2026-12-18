@@ -217,11 +217,17 @@ test('regional level checks, samples, grading and entitlement enforcement', asyn
         )
         const grade = await b('finish', submission)
         assert.equal(grade.score, 12)
+        assert.equal((await b()).breakdown, undefined)
         assert.ok(!(await b()).lessons[0].done)
       }
     }
   }
   await b('billing', plus)
+  const stats = (await b()).breakdown
+  assert.equal(
+    stats.reduce((n: number, x: any) => n + x.attempts, 0),
+    12,
+  )
   const all = (await b()).lessons
   assert.ok(all.every((x: any) => !x.locked && x.questions.length >= 10))
   const path = all.filter((x: any) => x.cefr === 'B2')

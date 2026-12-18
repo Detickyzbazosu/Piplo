@@ -53,6 +53,20 @@ const tokens = (s: string) =>
 function gloss(x: Line) {
   return x.native + ' → ' + x.en
 }
+const projects: Record<string, string> = {
+  'B1-01':
+    'Write a 70-word email confirming the new deadline, who checks the figures and when the client will receive each document. Then leave a brief voice message.',
+  'B1-02':
+    'Retell the misunderstanding from the cyclist’s point of view in 70–90 words. Distinguish the background from the turning point. Then explain how to avoid a repeat.',
+  'B1-03':
+    'Write a 90-word review for a school magazine. Describe one effect of the music or movement and justify your audience recommendation. Give a short spoken recommendation.',
+  'B2-01':
+    'Prepare a 140-word briefing for the library board. Explain the baseline problem and sample bias, propose a fairer comparison and defend a cautious headline aloud.',
+  'B2-02':
+    'Draft 130–160 words of meeting minutes. Include one objection, one compromise, the trial period and two measures of success. Restate the compromise informally to a colleague.',
+  'B2-03':
+    'Write a 120–150 word abstract of the fictional study. Include the question, volunteers, procedure, observed two-word difference and limitations. Avoid causal claims. Give a one-minute summary in everyday language.',
+}
 function questions(rows: Scene[], index: number, note: string, level: Level) {
   const row = rows[index],
     review = index === 7,
@@ -267,17 +281,19 @@ export function compile(file: string, lang: Lang): Batch {
         .map((x) => [x.native, x.en]),
       questions: items,
       task:
-        level === 'B2'
-          ? 'Write 120–160 words on the decision raised in “' +
-            r.title +
-            '”. Present a counterargument and a qualified conclusion. Then give a one-minute spoken version using ' +
-            plan.grammar +
-            '.'
-          : level === 'B1'
-            ? 'Summarize the exchange in 60–80 words. Add a reason and a follow-up question using ' +
+        i === 7 && projects[file.slice(0, 5)]
+          ? projects[file.slice(0, 5)] + ' Language focus · ' + plan.grammar
+          : level === 'B2'
+            ? 'Write 120–160 words on the decision raised in “' +
+              r.title +
+              '”. Present a counterargument and a qualified conclusion. Then give a one-minute spoken version using ' +
               plan.grammar +
               '.'
-            : undefined,
+            : level === 'B1'
+              ? 'Summarize the exchange in 60–80 words. Add a reason and a follow-up question using ' +
+                plan.grammar +
+                '.'
+              : undefined,
     })
   })
   return { ...plan, lessons }

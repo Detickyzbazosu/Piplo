@@ -1,5 +1,5 @@
-import { batches, type Body } from '../content/compile.ts'
-import { regions, levels, type Lang } from '../content/syllabus.ts'
+import { batches } from '../content/compile.ts'
+import { regions, levels } from '../content/syllabus.ts'
 import type { Q } from './db.ts'
 import type { saveLesson } from './content.ts'
 import { exercise, normalize } from '../shared/model.ts'
@@ -124,12 +124,22 @@ export async function expand(q: Q, save: typeof saveLesson) {
       (x) => x.key,
     ),
   )
+  const tasksPending = !(
+    await q("select 1 from settings where key='regional-capstones-v1'")
+  ).length
   for (const b of batches()) {
     const { lang, level, index } = b
     const section = lang + 'path' + level,
       id = section + 'u' + index
-    if (known.has('batch-' + id) || !courses.some((c) => c.id === lang))
+    if (!courses.some((c) => c.id === lang)) continue
+    if (known.has('batch-' + id)) {
+      if (tasksPending && b.lessons[7].task)
+        await q(
+          "update lessons set body=body||$2::jsonb where id=$1 and exists(select 1 from courses where id=$3 and version=1 and editor is null) and not exists(select 1 from unit_reviews where unit=$4 and (editor is not null or verdict<>'draft'))",
+          [id + 'l8', JSON.stringify({ task: b.lessons[7].task }), lang, id],
+        )
       continue
+    }
     await q(
       'insert into sections values($1,$2,$3,$4) on conflict(id) do nothing',
       [section, lang + level, 'In conversation', 10],
@@ -153,6 +163,8 @@ export async function expand(q: Q, save: typeof saveLesson) {
     }
     await q("insert into settings values($1,'true')", ['batch-' + id])
   }
+  if (tasksPending)
+    await q("insert into settings values('regional-capstones-v1','true')")
   await q(
     'insert into unit_reviews(unit) select id from units on conflict do nothing',
   )

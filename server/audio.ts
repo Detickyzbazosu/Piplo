@@ -247,6 +247,19 @@ export async function renderBatch(
     throw Error(
       'Configure a positive integer cost per character for cloud speech',
     )
+  if (engine === azure) {
+    requireThat(
+      !drafts &&
+        process.env.SPEECH_BILLING_APPROVED === 'yes' &&
+        process.env.AZURE_SPEECH_KEY &&
+        /^[a-z0-9]+$/.test(process.env.AZURE_SPEECH_REGION || ''),
+      'Owner approval and Azure configuration required',
+    )
+    requireThat(
+      object('0'.repeat(64) + '.mp3'),
+      'Configure private cloud storage before generating paid audio.',
+    )
+  }
   const clips = (await tx((q) => manifest(q, engine, drafts))).filter(filter)
   let made = 0,
     skipped = 0,

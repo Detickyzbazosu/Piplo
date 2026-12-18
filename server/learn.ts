@@ -103,6 +103,15 @@ export async function state(u: User) {
       courses,
       languages: await q('select * from languages where active order by name'),
       lessons,
+      breakdown:
+        plan === 'free' || !course
+          ? undefined
+          : await q(
+              "select lv.cefr,e.data->>'kind' kind,count(*) filter(where a.correct)::int correct,count(*)::int attempts " +
+                join +
+                "join exercises e on e.lesson=l.id join attempts a on a.exercise=e.id where c.id=$1 group by lv.cefr,e.data->>'kind' order by lv.cefr,kind",
+              [course.id],
+            ),
       audio,
       runs,
       placement: placement?.placement,

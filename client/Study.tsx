@@ -177,6 +177,41 @@ export function Study() {
           ))}
         </div>
         <div className="card stack">
+          <h3>Accuracy by exercise · Current course</h3>
+          {s.plan === 'free' ? (
+            <button className="link" onClick={() => go('plans')}>
+              Explore Plus statistics
+            </button>
+          ) : !s.breakdown?.length ? (
+            <small>
+              Complete a session to see which exercises need practice.
+            </small>
+          ) : (
+            ['A1', 'A2', 'B1', 'B2'].map((level) => {
+              const details = s
+                .breakdown!.filter((x) => x.cefr === level)
+                .sort((a, b) => a.correct / a.attempts - b.correct / b.attempts)
+              return details.length ? (
+                <details key={level}>
+                  <summary>
+                    {level} · {details.reduce((n, x) => n + x.attempts, 0)}{' '}
+                    attempts
+                  </summary>
+                  {details.map((x) => (
+                    <div className="row" key={x.kind}>
+                      <b>{x.kind}</b>
+                      <Progress n={x.correct} total={x.attempts} />
+                      <small>
+                        {x.correct}/{x.attempts}
+                      </small>
+                    </div>
+                  ))}
+                </details>
+              ) : null
+            })
+          )}
+        </div>
+        <div className="card stack">
           <h3>This week · Earn 100 XP</h3>
           <Progress n={a.week.reduce((n, x) => n + x, 0)} />
           {a.week.map((xp, i) => (
