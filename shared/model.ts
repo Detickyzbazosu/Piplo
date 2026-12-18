@@ -22,14 +22,16 @@ export const exercise = z.object({
   target: text,
   accept: z.array(text).min(1).max(12),
   options: z.array(text).max(12).default([]),
-  explain: text,
+  explain: z.string().trim().min(1).max(2000),
+  speaker:z.number().int().min(0).max(3).optional(),
 })
 export type Exercise = z.infer<typeof exercise> & { id: string }
 export const lessonSchema = z.object({
   title: text,
   note: text,
   words: z.array(z.tuple([text, text])).max(60),
-  context: text,
+  context: z.string().trim().min(1).max(5000),
+  objective:text.optional(),assessment:z.enum(['unit','level']).optional(),task:text.optional(),
   questions: z.array(exercise).min(1).max(40),
 })
 export type Lesson = Omit<z.infer<typeof lessonSchema>, 'questions'> & {
