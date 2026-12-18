@@ -2,7 +2,7 @@
 
 ## Catalog and scope
 
-The Spanish foundations draft uses English as the instruction language. It has 12 units with three focused lessons and one scenario review each. It introduces 192 phrase entries with 270 auto-graded prompts, including practice that revisits a phrase in another direction. The final unit includes a cumulative time-reference review. Each French and Italian sample contains three lessons and 15 questions. They demonstrate a free entry unit and a paid follow-up. A catalog of 21 languages and empty level slots does not imply 21 courses.
+See [current regional courses](COURSES.md) for all 124 new units, the file format and the next batch. Each of the 54 earlier lessons has ten activities and remains accessible on Free. The original Spanish sequence still uses the following order.
 
 | Units | Communication | Language focus |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ The placement check samples receptive vocabulary and suggests an A1 starting uni
 2. In Courses, edit the new course form. Choose two different language codes. Each direction has its own course. New courses use an ID such as sk_en. Write explanations in the source language. Mark short examples as samples.
 3. Choose that course, select Import a lesson, and replace the example JSON with the lesson. Saving creates the level, section and unit if necessary. Positions start at one. Use an unused lesson number within the unit and omit id on insertion. Existing section and unit numbers identify shared containers. Editing their titles or paid status affects every lesson there. Keep at least one free unit. Never repurpose an existing lesson ID for a different objective.
 4. Save, reopen and inspect. Edits increment the version and put the course into draft. Import is one lesson per save. To edit a lesson, select its title, retain id and position, and correct its JSON. Select the corresponding study language first if using AI drafting. The tutor uses the active learner course, so for a new unpublished language specify the direction explicitly and verify all output manually.
-5. Submit the course. A reviewer checks the target text, every answer, question options, accessibility alternative, voice locale, grammar and cultural note. Record separate review evidence and reviewer qualifications outside the app. A reviewer distinct from the last recorded editor can approve or reject. An administrator publishes an approved course. Unpublishing returns it to draft. Seed drafts remain visible in development preview only. Publication state is per course, so editing published material requires taking it offline. Schedule accordingly.
+5. Submit the course. A reviewer checks the target text, every answer, question options, accessibility alternative, voice locale, grammar and cultural note. Select a lesson from each unit. A reviewer or administrator must record notes and approve each unit in the workspace before approving the course. Request changes and reject the course to return it to editing. Record reviewer qualifications separately. Editing a lesson clears that unit’s approval. A reviewer distinct from the last recorded editor can approve or reject. An administrator publishes an approved course. Unpublishing returns it to draft. Seed drafts remain visible in development preview only. Publication state is per course, so editing published material requires taking it offline. Schedule accordingly.
 
 ## Import example
 

@@ -4,7 +4,8 @@ This is an internal, executable initial release. The roadmap checkboxes cover de
 
 | Area | Available for evaluation | Still required |
 | --- | --- | --- |
-| Content | Spanish beginner sequence, French and Italian samples, 21 catalog languages, CEFR hierarchy and course-level approval | Qualified teacher review, expanded writing, natural alternate answers, rigorous examinations, calibrated placement, additional teaching languages and advanced courses |
+| Content | Four regional drafts, 20 A1, 5 A2, 3 B1 and 3 B2 units per language, unit and course approval | Qualified teacher review, expanded writing, natural alternate answers, rigorous examinations, calibrated placement, additional teaching languages and advanced courses |
+| Speech | Local neural previews, regional Azure adapter, device fallback, local replay, transcript comparison and offline MP3 caching | Remaining renders, accent and pronunciation review, live private storage verification and microphone testing across devices |
 | Platform | Responsive browser app, shared TypeScript client, generated Xcode and Gradle projects, native sync | Physical-device verification, native login callbacks, speech permissions, compiled signed packages and store testing |
 | Accounts | Guest study, email credentials, verification and reset links, export, erasure, optional web identity providers | Real SMTP and OIDC integration tests, Apple token revocation, provider unlinking, MFA and user lifecycle jobs |
 | Practice | Spacing by item, speed and error history, lessons suggested by goal and queue, guided dialogues, speech transcription, flashcards | Validated grammar and vocabulary mastery, free-form semantic scoring, calibrated phoneme feedback, larger adaptive assessment bank |

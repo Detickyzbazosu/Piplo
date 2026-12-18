@@ -4,6 +4,10 @@ A working internal language-learning release for browsers, with iOS and Android 
 
 ![Pip reading above the bay](public/bay.webp)
 
+## Four regional course drafts
+
+English speakers can study Spanish (Spain), German, Italian and French. Each language has 20 A1 units, five A2 units, three B1 units and three B2 units. With the earlier foundations, a fresh installation has **1,046 lessons and 10,708 exercises**. Every level is awaiting human review. See [coverage and next batches](docs/COURSES.md) and [neural speech setup](docs/SPEECH.md).
+
 ## Start locally
 
 Use Node.js 24 LTS or a compatible newer release and npm. On Windows, double-click **Start Piplo.cmd** in the project folder. On the first run from an extracted archive it installs dependencies and builds the app. A terminal alternative, from this directory, is
@@ -20,7 +24,7 @@ Open [the learning dashboard](http://127.0.0.1:4180) or [the introduction](http:
 
 1. Start a Spanish lesson. Answer, check, and read the feedback. Click the transcript option to learn without audio. Complete the lesson and refresh. The next lesson, XP and streak come from the server.
 2. Open the account avatar and create an account to keep your guest progress. A new sign-in to a different account switches histories. In local development, email verification and reset links go to **.data-mail.log** in this folder unless SMTP is configured. Open the matching link within 30 minutes. Use fictitious test data.
-3. Choose French or Italian using the flag. Open All units and select unit 2. Try a Plus or Premium local test subscription, revisit the unit, and cancel under Membership. The default simulation never asks for card details. Free Spanish content stays available after mistakes. A clearly labeled test placement appears after every second completed lesson on Free by default.
+3. Choose German, French or Italian using the flag. Select A2. Try the preview, then select its second lesson. Try a Plus or Premium local test subscription, revisit the unit, and cancel under Membership. The default simulation never asks for card details. Free Spanish content stays available after mistakes. A clearly labeled test placement appears after every second completed lesson on Free by default.
 4. With a paid test plan, go to Settings and download the selected course. After the service worker installs, try a lesson offline in the same browser. Reconnect while the app is open. The server checks its revision and membership before awarding credit. Do not clear browser data with pending work.
 5. Try Practice, Library, AI Tutor and Progress. Guided dialogue works with no API key. Live AI requires explicit server configuration and a verified account. Optional rankings and reminders start off.
 
@@ -55,9 +59,9 @@ Sign in with the verified account at [the staff workspace](http://127.0.0.1:4180
 | tests/ and .github/workflows/ | Tests, CI and manual private staging |
 | docs/ | Guides, ownership boundaries, limitations and release gates |
 
-Read [architecture](docs/ARCHITECTURE.md), [known limitations](docs/LIMITS.md), [deployment](docs/DEPLOYMENT.md), [security](docs/SECURITY.md), [store checklist](docs/STORES.md), [roadmap](docs/ROADMAP.md) and [art provenance](docs/ART.md). The repository belongs in an owner-controlled private remote. No remote, public site or billing account was created.
+Read [architecture](docs/ARCHITECTURE.md), [known limitations](docs/LIMITS.md), [deployment](docs/DEPLOYMENT.md), [security](docs/SECURITY.md), [store checklist](docs/STORES.md), [roadmap](docs/ROADMAP.md) and [art provenance](docs/ART.md). The [source repository](https://github.com/Detickyzbazosu/Piplo) is public. Keep personal data, secrets, model files and rendered previews outside Git. Live services require separate configuration.
 
 
 ## Browser previews
 
-[Desktop](docs/screens/desktop.png) · [Tablet](docs/screens/tablet.png) · [Phone](docs/screens/mobile.png)
+[Desktop](docs/screens/desktop.png) · [Tablet](docs/screens/tablet.png) · [Phone](docs/screens/mobile.png) · [B2 dialogue](docs/screens/dialogue.png)

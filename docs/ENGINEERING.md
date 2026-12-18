@@ -10,6 +10,7 @@ The default dashboard creates an anonymous cookie session. The welcome page is a
 | /api/auth | Depends on action | Register, verify, resend, sign in, reset password, end session or erase account |
 | /api/begin and /signin/{provider} | Guest with provider configuration | Start a state-bound authorization code flow and validate the callback |
 | /api/update | Current learner | Change allowed preferences, course and optional placement |
+| /api/listen | Enrolled learner | Retrieve up to eight ready MP3s by fingerprint, with current plan and publication checks |
 | /api/finish | Enrolled learner | Validate access, version and answer set, commit run, attempts, mastery and XP |
 | /api/export and /api/report | Current learner | Return the authorized personal rows or file feedback |
 | /api/tutor | Verified account with quota | Request educational help. Advanced modes require Premium. Staff draft generation checks role |
