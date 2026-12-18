@@ -2,7 +2,7 @@
 Each numbered commit is a development checkpoint. The initial milestone is a reviewable beginner experience with no paid or public services activated. See LOG.md for evidence and outstanding work.
 
 1. [x] Install the shared TS workspace, migrate an empty Postgres database twice, isolate learner data.
-2. [ ] Establish the visual system, anonymous study, account upgrade, login and recovery.
+2. [x] Establish the visual system, anonymous study, account upgrade, login and recovery.
 3. [ ] Validate typed, selected, ordered and accessible answers. Persist progress exactly once per run.
 4. [ ] Seed a Spanish beginner sequence with original context and checkpoints, two samples and catalog metadata for 21 languages. Require review.
 5. [ ] Compute XP, goals, streak, achievements and a due queue from stored events.
@@ -15,4 +15,5 @@ Each numbered commit is a development checkpoint. The initial milestone is a rev
 
 ## Product direction
 After internal trials, commission bilingual review and pilot A1 assessments. Expand to additional instruction languages including Slovak. Prove an A2 course and translation workflow before scaling to B1–C2, complex writing, audio assessment and tens of thousands of items. Require editorial sign-off per course. Publish nothing from a development build.
+
 
