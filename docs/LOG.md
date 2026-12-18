@@ -9,3 +9,6 @@ Salted password test passed. Added cookie rotation, email links, role bootstrap 
 
 ## 3. Lesson engine
 Unit checks passed for alternatives, accents, credit, spacing and calendar transitions. Learning data API written. Fetches active course as a bundle for this release. Paginate before expanding.
+
+## 4. Curriculum
+Catalog checks and PGlite import ran. 48 Spanish lessons plus 6 sample lessons are drafts. No human review, validated CEFR coverage or certification. Empty levels are reserved for planning.
