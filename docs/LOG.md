@@ -18,3 +18,6 @@ Type checks and scoring tests passed. Inspected Chrome images at 1440, 820 and 3
 
 ## 6. Sandbox billing
 Stripe signed-payload test and type checks passed. Production dependency audit reported zero known issues. Local time-limited test memberships, ad frequency, optional Stripe test checkout and RevenueCat Test Store adapters. No connected billing or store test. No production purchase paths.
+
+## 7. Tutor and device speech
+Unverified account rejection test passed. Added offline guided dialogue, browser speech, provider adapter, quota and tutor modes. No real API calls or microphone calibration. Transcript comparison cannot grade phonemes.

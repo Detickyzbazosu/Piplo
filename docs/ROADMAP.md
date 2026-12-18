@@ -7,7 +7,7 @@ Each numbered commit is a development checkpoint. The initial milestone is a rev
 4. [x] Seed a Spanish beginner sequence with original context and checkpoints, two samples and catalog metadata for 21 languages. Require review.
 5. [x] Compute XP, goals, streak, achievements and a due queue from stored events.
 6. [x] Gate paid units and revocation on the API. Exercise test billing, show test placements only after lessons.
-7. [ ] Add language practice, device speech and an optional metered tutor.
+7. [x] Add language practice, device speech and an optional metered tutor.
 8. [ ] Exercise staff permissions and record editorial changes.
 9. [ ] Package shared screens for native, test offline replay and reconcile against current access.
 10. [ ] Run type, database, integration, responsive browser and dependency checks and address findings.
@@ -15,6 +15,7 @@ Each numbered commit is a development checkpoint. The initial milestone is a rev
 
 ## Product direction
 After internal trials, commission bilingual review and pilot A1 assessments. Expand to additional instruction languages including Slovak. Prove an A2 course and translation workflow before scaling to B1–C2, complex writing, audio assessment and tens of thousands of items. Require editorial sign-off per course. Publish nothing from a development build.
+
 
 
 
