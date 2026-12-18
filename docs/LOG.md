@@ -15,3 +15,6 @@ Catalog checks and PGlite import ran. 48 Spanish lessons plus 6 sample lessons a
 
 ## 5. Learner experience
 Type checks and scoring tests passed. Inspected Chrome images at 1440, 820 and 390. Addressed tablet overlap. Added practice, placement, account settings, weekly ranking, reminders and achievements. Rankings use display names by opt-in. Navigation labels only have the Slovak option.
+
+## 6. Sandbox billing
+Stripe signed-payload test and type checks passed. Production dependency audit reported zero known issues. Local time-limited test memberships, ad frequency, optional Stripe test checkout and RevenueCat Test Store adapters. No connected billing or store test. No production purchase paths.
