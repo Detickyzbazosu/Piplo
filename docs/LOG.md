@@ -24,3 +24,6 @@ Unverified account rejection test passed. Added offline guided dialogue, browser
 
 ## 8. Staff workspace
 Role matrix tests and type checking passed. JSON lesson editing, workflow, plan configuration, reports, analytics and append-only application audit actions implemented. Large-scale editorial pagination and cost reconciliation are outstanding.
+
+## 9. Offline and mobile
+Generated iOS and Android projects, icons and permission descriptions. npm run mobile passed web build and both cap sync steps. No Xcode or Android SDK available. Offline replay still to validate in Chrome.

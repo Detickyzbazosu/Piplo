@@ -6,6 +6,9 @@ import '@fontsource-variable/nunito'
 import './styles.css'
 import {api,AppContext,Avatar,Brand,Country,local,type Session} from './core'
 import {stats,type State} from '../shared/model'
+import {sync,fallback,forget} from './cache'
+import {Capacitor} from '@capacitor/core'
+if(!Capacitor.isNativePlatform()&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
 import {Home} from './Home'
 import {Player} from './Player'
 import {More} from './More'
@@ -14,16 +17,20 @@ const current=()=>location.hash.slice(1).split('/')[0]||(location.pathname==='/a
 function App(){
  const [s,set]=useState<State>(),[page,path]=useState(current),[msg,note]=useState(''),timer=useRef<any>(0),[menu,open]=useState(''),[session,play]=useState<Session>(),[error,fail]=useState(''),[offline,off]=useState(false),[issue,report]=useState<string>()
  function toast(text:string){note(text);clearTimeout(timer.current);timer.current=setTimeout(()=>note(''),5500)}
- async function reload(){const data=await api('state',{tz:local()});set(data);off(false)}
+ async function reload(){
+ try{const data=await api('state',{tz:local()});set(data);off(false);fail('')
+ try{if(await sync(data)){set(await api('state'));toast('Offline lessons synced.')}}catch(e:any){toast(e.message)}
+ }catch(e){if(!(e instanceof TypeError))throw e;set(await fallback());off(true)}
+ }
  function go(p:string){open('');location.hash=p;path(p.split('/')[0]);window.scrollTo(0,0)}
  async function change(body:any,p?:string){await api('update',body);await reload();if(p)go(p)}
  useEffect(()=>{
- reload().catch(e=>fail(e.message))
+ reload().catch(e=>fail(e.message));const reconnect=()=>reload().catch(e=>toast(e.message));window.addEventListener('online',reconnect)
  function navigate(){path(current());open('');play(undefined);window.scrollTo(0,0)}
  function close(e:KeyboardEvent){if(e.key==='Escape'){open('');report(undefined)}}
  function warn(e:PromiseRejectionEvent){toast(e.reason?.message||'Please try again.')}
  window.addEventListener('hashchange',navigate);window.addEventListener('keydown',close);window.addEventListener('unhandledrejection',warn)
- return()=>{window.removeEventListener('hashchange',navigate);window.removeEventListener('keydown',close);window.removeEventListener('unhandledrejection',warn)}
+ return()=>{window.removeEventListener('online',reconnect);window.removeEventListener('hashchange',navigate);window.removeEventListener('keydown',close);window.removeEventListener('unhandledrejection',warn)}
  },[])
  useEffect(()=>{
  if(!s)return
@@ -59,7 +66,7 @@ function App(){
  <button className="row" aria-label={a.streak+' day streak'} onClick={()=>go('progress')}><Fire className="fire" weight="fill"/>{a.streak}</button><button className="row" onClick={()=>go('progress')}><Lightning className="bolt" weight="fill"/>{a.xp} XP</button>
  <button aria-label="Notifications" className="round bell" onClick={()=>go('notifications')}><Bell weight="bold"/></button>
  <button aria-label="Account" className="account row" onClick={()=>openMenu('account')}><Avatar n={p.avatar}/><CaretDown weight="bold" size={15}/></button>
- {menu==='account'&&<div className="popover rightMenu"><strong>{s.email?s.profile.name:'Guest learner'}</strong>{!s.email&&<><button onClick={()=>go('login')}>Sign in</button><button onClick={()=>go('register')}>Create account</button></>}<button onClick={()=>go('profile')}>Profile</button><button onClick={()=>go('plans')}>Membership</button><button onClick={()=>go('settings')}>Settings</button>{s.email&&<button onClick={async()=>{await api('auth',{action:'logout'});location.replace('/#welcome');location.reload()}}>Sign out</button>}</div>}
+ {menu==='account'&&<div className="popover rightMenu"><strong>{s.email?s.profile.name:'Guest learner'}</strong>{!s.email&&<><button onClick={()=>go('login')}>Sign in</button><button onClick={()=>go('register')}>Create account</button></>}<button onClick={()=>go('profile')}>Profile</button><button onClick={()=>go('plans')}>Membership</button><button onClick={()=>go('settings')}>Settings</button>{s.email&&<button onClick={async()=>{await api('auth',{action:'logout'});await forget();location.replace('/#welcome');location.reload()}}>Sign out</button>}</div>}
  </div></div></header>
  <main>{offline&&<div className="feedback row"><CloudSlash/>Offline · Completed lessons will sync when connected.</div>}{page==='learn'?<Home key={s.profile.course}/>:page==='more'?<div className="stack">{nav.slice(4)}<button className="secondary" onClick={()=>go('plans')}>Membership</button>{s.role&&<button className="secondary" onClick={()=>go('admin')}>Admin</button>}</div>:<More key={page}/>}</main></div></>}
  </AppContext.Provider>}

@@ -2,7 +2,7 @@ import {useState,useEffect,useRef} from 'react'
 import {X,ArrowRight,CheckCircle,Info,Flag,Lightning,Microphone,SpeakerHigh,ArrowLeft} from '@phosphor-icons/react'
 import {useApp,api,Progress,Speak,useTimer,type Session} from './core'
 import {accepts,shuffle,type Submission,type Exercise} from '../shared/model'
-import {sendRun} from './offline'
+import {sendRun} from './cache'
 export function mic(lang:string,set:(s:string)=>void,onError:(s:string)=>void){
  const S=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition
  if(!S)return onError('Speech recognition unavailable. Type the phrase instead.')

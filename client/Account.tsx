@@ -1,7 +1,8 @@
 import {useState} from 'react'
 import {api,Field,Page,Select,Tile,Avatar,useApp,goals} from './core'
 import {UserCircle,Crown,Flag,Sliders,Question,ArrowRight,Export,Trash,ShieldCheck,Bell,Medal,BookOpen} from '@phosphor-icons/react'
-import {forget} from './offline'
+import {forget} from './cache'
+import {Downloads} from './Downloads'
 export function Account(){
  const {s,page,change,go,reload,toast,report}=useApp()
  const [p,set]=useState({...s.profile.prefs,name:s.profile.name,course:s.profile.course} as any)
@@ -56,7 +57,7 @@ export function Account(){
  </>}
  <button className="primary">Save{setup?' and continue':''}</button></form>
  {settings&&<><Tile icon={Flag} title="Learning goals" onClick={()=>go('goals')}/><Tile icon={Bell} title="Notifications" onClick={()=>go('notifications')}/><Tile icon={Crown} color="purple" title="Membership" onClick={()=>go('plans')}/>
- <Tile icon={Export} title="Export your data" onClick={async()=>{const data=await api('export');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='piplo.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}/>
+ <Downloads/><Tile icon={Export} title="Export your data" onClick={async()=>{const data=await api('export');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='piplo.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}/>
  <div className="row wrap">{['privacy','terms','help','welcome'].map(x=><button key={x} className="link" onClick={()=>go(x)}>{x}</button>)}</div>
  <button className="link danger" onClick={()=>go('delete')}>Delete account</button></>}</Page>}
  if(page==='notifications')return <Page title="Notifications"><button className="link" onClick={()=>go('settings')}>Manage reminders</button>{p.updates&&s.platform.announcement&&<div className="card">{s.platform.announcement}</div>}{s.notices.length?s.notices.map(n=><div key={n.id} className="card">{n.message}<small>{new Date(n.created).toLocaleString()}</small></div>):<p>Your completed lessons will appear here.</p>}</Page>
