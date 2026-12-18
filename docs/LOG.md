@@ -30,3 +30,6 @@ Generated iOS and Android projects, icons and permission descriptions. npm run m
 
 ## 10. Verification and fixes
 The final run passed 12 unit and API tests and 10 Chrome tests. The browser suite includes a staff edit, offline replay, sign-in, paid cancellation, a free lesson, accessibility preferences and responsive checks at five widths. Fixed a tablet banner overflow, stale selectors, login navigation timing and an intermittent test crash caused by eagerly opening the development database. The complete npm audit reported zero known issues after upgrading sharp. TypeScript, Vite and both native syncs passed. A separate local backup reopened with 54 lessons. External provider authentication, native compilation, server PostgreSQL and public staging remain untested.
+
+## 11. Handoff
+Built, synced and passed 12 unit and integration tests again from a cleanly extracted archive with npm ci. Checked loopback health and reviewed desktop, tablet and phone captures after startup. Added private deployment and store checklists. No deployment, external transaction, actual store build, cloud database verification or publication was performed. See LIMITS.md for release blockers.

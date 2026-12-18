@@ -1,0 +1,16 @@
+node_modules
+dist
+.git
+.github
+ios
+android
+.env*
+.data*
+*.log
+tests
+test-results
+playwright-report
+*.keystore
+*.jks
+*.pem
+*.p8

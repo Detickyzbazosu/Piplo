@@ -7,7 +7,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "tsx server/index.ts",
+    "dev": "npm run build && node --import tsx scripts/local.mjs",
     "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
     "start": "tsx server/index.ts",
     "test": "tsx --test tests/*.test.ts",

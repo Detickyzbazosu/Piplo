@@ -13,3 +13,11 @@ playwright-report/
 *.mobileprovision
 *.jks
 .DS_Store
+.data-local-*.stop
+*.p8
+*.pem
+*.key
+*.cer
+*.pfx
+*.dump
+*.mobileconfig

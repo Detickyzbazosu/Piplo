@@ -1,0 +1,27 @@
+name: Owner-approved private staging
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-stage:
+    if: github.ref == 'refs/heads/main'
+    environment: private-staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build && npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+        env:
+          CHROME_CHANNEL: chromium
+      - name: Trigger the owner's private deployment hook
+        env:
+          HOOK: ${{ secrets.PRIVATE_STAGING_HOOK }}
+        run: |
+          test -n "$HOOK"
+          curl --proto '=https' -fsS -X POST -o /dev/null "$HOOK"
