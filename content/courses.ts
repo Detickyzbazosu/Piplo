@@ -1,7 +1,28 @@
-import {lessonSchema} from '../shared/model.ts'
-export const languages=[
-['en','English','en-US','GB'],['es','Spanish','es-ES','ES'],['fr','French','fr-FR','FR'],['de','German','de-DE','DE'],['it','Italian','it-IT','IT'],['pt','Portuguese','pt-PT','PT'],['sk','Slovak','sk-SK','SK'],['cs','Czech','cs-CZ','CZ'],['pl','Polish','pl-PL','PL'],['nl','Dutch','nl-NL','NL'],['sv','Swedish','sv-SE','SE'],['no','Norwegian','nb-NO','NO'],['ja','Japanese','ja-JP','JP'],['ko','Korean','ko-KR','KR'],['zh','Mandarin Chinese','zh-CN','CN'],['ar','Arabic','ar-EG','EG'],['uk','Ukrainian','uk-UA','UA'],['el','Greek','el-GR','GR'],['tr','Turkish','tr-TR','TR'],['fi','Finnish','fi-FI','FI'],['ru','Russian','ru-RU','RU']]
-const es=`First steps|— ¡Hola! ¿Cómo te llamas? — Me llamo Ana. ¿Y tú?
+import { lessonSchema } from '../shared/model.ts'
+export const languages = [
+  ['en', 'English', 'en-US', 'GB'],
+  ['es', 'Spanish', 'es-ES', 'ES'],
+  ['fr', 'French', 'fr-FR', 'FR'],
+  ['de', 'German', 'de-DE', 'DE'],
+  ['it', 'Italian', 'it-IT', 'IT'],
+  ['pt', 'Portuguese', 'pt-PT', 'PT'],
+  ['sk', 'Slovak', 'sk-SK', 'SK'],
+  ['cs', 'Czech', 'cs-CZ', 'CZ'],
+  ['pl', 'Polish', 'pl-PL', 'PL'],
+  ['nl', 'Dutch', 'nl-NL', 'NL'],
+  ['sv', 'Swedish', 'sv-SE', 'SE'],
+  ['no', 'Norwegian', 'nb-NO', 'NO'],
+  ['ja', 'Japanese', 'ja-JP', 'JP'],
+  ['ko', 'Korean', 'ko-KR', 'KR'],
+  ['zh', 'Mandarin Chinese', 'zh-CN', 'CN'],
+  ['ar', 'Arabic', 'ar-EG', 'EG'],
+  ['uk', 'Ukrainian', 'uk-UA', 'UA'],
+  ['el', 'Greek', 'el-GR', 'GR'],
+  ['tr', 'Turkish', 'tr-TR', 'TR'],
+  ['fi', 'Finnish', 'fi-FI', 'FI'],
+  ['ru', 'Russian', 'ru-RU', 'RU'],
+]
+const es = `First steps|— ¡Hola! ¿Cómo te llamas? — Me llamo Ana. ¿Y tú?
 Greetings & goodbyes|In Spanish, the h in hola is silent. Buenas noches works both on arrival and when saying good night.|Hola=Hello;Hi|Buenos días=Good morning|Hasta luego=See you later;See you|Buenas noches=Good night;Good evening
 Introducing yourself|Me llamo literally means I call myself. Use te llamas to ask a friend’s name.|¿Cómo te llamas?=What is your name;What's your name|Me llamo Ana=My name is Ana;I'm Ana|Mucho gusto=Nice to meet you|¿Y tú?=And you
 Being polite|Gracias needs no subject. Say de nada in response to thanks, and perdón to get someone's attention.|Gracias=Thank you;Thanks|De nada=You're welcome;You are welcome|Por favor=Please|Perdón=Excuse me;Sorry
@@ -72,38 +93,95 @@ Invitations|Quedar can mean arranging to meet. Use quedamos with a questioning t
 Sharing news|Ayer sets a past time. The accent in comí and salí marks a past-tense ending.|Comí con mi familia=I ate with my family|Salí con mis amigos=I went out with my friends|Fue divertido=It was fun|Llegué en tren=I arrived by train
 Looking ahead|Combine an intention with a destination or time. After quiero and puedo, use the infinitive directly.|Quiero volver=I want to return|Puedo ir mañana=I can go tomorrow|Voy a estudiar más=I'm going to study more|La semana que viene=Next week
 Beginner review|Contrast finished events with upcoming plans. Look for time words before choosing the verb form.|Ayer fui a la plaza=Yesterday I went to the square|Hoy trabajo en casa=Today I work at home|Mañana voy a viajar=Tomorrow I'm going to travel|¿Quedamos a las diez?=Shall we meet at ten`
-const fr=`First steps|— Bonjour, comment ça va ? — Très bien, merci.
+const fr = `First steps|— Bonjour, comment ça va ? — Très bien, merci.
 Say hello|Bonjour is a daytime greeting. Salut is informal and can also mean goodbye.|Bonjour=Hello;Good morning|Bonsoir=Good evening|À demain=See you tomorrow|Merci=Thank you;Thanks
 Meeting people|Je becomes j’ before a vowel. The two words sound connected.|Je m’appelle Léa=My name is Léa|Et toi ?=And you|Ça va bien=I'm well|À bientôt=See you soon
 
 At a bakery|— Vous désirez ? — Un croissant, s’il vous plaît.
 Order a snack|Un introduces masculine nouns, une feminine ones.|Un croissant=A croissant|Une baguette=A baguette|Un café=A coffee|S’il vous plaît=Please`
-const it=`First steps|— Ciao, come stai? — Bene, grazie.
+const it = `First steps|— Ciao, come stai? — Bene, grazie.
 First greetings|Ciao works with friends when you arrive or leave. Buongiorno is more formal.|Ciao=Hi;Hello|Buongiorno=Good morning|A domani=See you tomorrow|Grazie=Thank you;Thanks
 Say your name|Mi chiamo is a natural introduction. Come ti chiami addresses one person informally.|Mi chiamo Luca=My name is Luca|Come ti chiami?=What's your name|E tu?=And you|Piacere=Nice to meet you
 
 In town|— Dov’è la piazza? — Vicino alla stazione.
 Find the square|La and il are singular articles. Dov’è asks where one thing is.|La piazza=The square|La stazione=The station|Il centro=The center|Dov’è il museo?=Where is the museum`
-export function units(raw:string){
- return raw.split('\n\n').map((block,i)=>{
- const [head,...lines]=block.split('\n')
- const [title,context]=head.split('|')
- return {title,paid:false,lessons:lines.map((line,j)=>{
- const [name,note,...pairs]=line.split('|')
- const words=pairs.map(p=>p.split('='))
- const targets=words.map(w=>w[0]),gloss=words.map(w=>w[1].split(';')[0])
- const questions=words.map(([word,en],k)=>{
- const explain=word+' • '+gloss[k]+'. '+note
- const basic={target:word,explain,accept:en.split(';'),options:gloss}
- if(k===0)return {...basic,kind:'choice',prompt:'What does this mean?'}
- if(k===1)return {...basic,kind:'listen',prompt:'Choose what you hear.'}
- if(k===2)return {...basic,kind:'build',prompt:gloss[k],accept:[word],options:word.split(' ').concat(targets[(k+1)%4].split(' ')[0])}
- if(word.includes(' ')){
- const parts=word.split(' '),last=parts.pop()!
- return {...basic,kind:'blank',prompt:parts.join(' ')+' ___  ·  '+gloss[k],accept:[last],options:[...new Set(targets.map(x=>x.split(' ').at(-1)!))]}}
- return {...basic,kind:'translate',prompt:gloss[k],accept:[word],options:[]}
- })
- questions.push({kind:j===3?'dictate':'context',target:targets[0],prompt:j===3?'Write what you hear.':'How do you say “'+gloss[0]+'”?',accept:[targets[0]],options:j===3?[]:targets,explain:note})
- return lessonSchema.parse({title:name,note,context,words:words.map(([a],k)=>[a,gloss[k]]),questions})})}
- })}
-export const catalog=[{id:'es',title:'Spanish foundations',units:units(es)},{id:'fr',title:'French essentials',units:units(fr)},{id:'it',title:'Italian essentials',units:units(it)}]
+export function units(raw: string) {
+  return raw.split('\n\n').map((block, i) => {
+    const [head, ...lines] = block.split('\n')
+    const [title, context] = head.split('|')
+    return {
+      title,
+      paid: false,
+      lessons: lines.map((line, j) => {
+        const [name, note, ...pairs] = line.split('|')
+        const words = pairs.map((p) => p.split('='))
+        const targets = words.map((w) => w[0]),
+          gloss = words.map((w) => w[1].split(';')[0])
+        const questions = words.map(([word, en], k) => {
+          const explain = word + ' • ' + gloss[k] + '. ' + note
+          const basic = {
+            target: word,
+            explain,
+            accept: en.split(';'),
+            options: gloss,
+          }
+          if (k === 0)
+            return { ...basic, kind: 'choice', prompt: 'What does this mean?' }
+          if (k === 1)
+            return { ...basic, kind: 'listen', prompt: 'Choose what you hear.' }
+          if (k === 2)
+            return {
+              ...basic,
+              kind: 'build',
+              prompt: gloss[k],
+              accept: [word],
+              options: word
+                .split(' ')
+                .concat(targets[(k + 1) % 4].split(' ')[0]),
+            }
+          if (word.includes(' ')) {
+            const parts = word.split(' '),
+              last = parts.pop()!
+            return {
+              ...basic,
+              kind: 'blank',
+              prompt: parts.join(' ') + ' ___  ·  ' + gloss[k],
+              accept: [last],
+              options: [...new Set(targets.map((x) => x.split(' ').at(-1)!))],
+            }
+          }
+          return {
+            ...basic,
+            kind: 'translate',
+            prompt: gloss[k],
+            accept: [word],
+            options: [],
+          }
+        })
+        questions.push({
+          kind: j === 3 ? 'dictate' : 'context',
+          target: targets[0],
+          prompt:
+            j === 3
+              ? 'Write what you hear.'
+              : 'How do you say “' + gloss[0] + '”?',
+          accept: [targets[0]],
+          options: j === 3 ? [] : targets,
+          explain: note,
+        })
+        return lessonSchema.parse({
+          title: name,
+          note,
+          context,
+          words: words.map(([a], k) => [a, gloss[k]]),
+          questions,
+        })
+      }),
+    }
+  })
+}
+export const catalog = [
+  { id: 'es', title: 'Spanish foundations', units: units(es) },
+  { id: 'fr', title: 'French essentials', units: units(fr) },
+  { id: 'it', title: 'Italian essentials', units: units(it) },
+]

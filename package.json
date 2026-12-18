@@ -1,54 +1,55 @@
 {
- "name": "piplo",
- "version": "0.1.0",
- "type": "module",
- "private": true,
- "engines": {
-  "node": ">=22.18"
- },
- "scripts": {
-  "dev": "tsx server/index.ts",
-  "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
-  "start": "tsx server/index.ts",
-  "test": "tsx --test tests/*.test.ts",
-  "e2e": "playwright test",
-  "admin": "tsx server/promote.ts",
-  "migrate": "tsx server/migrate.ts",
-  "mobile": "npm run build && cap sync"
- },
- "dependencies": {
-  "@capacitor/android": "^8",
-  "@capacitor/core": "^8",
-  "@capacitor/ios": "^8",
-  "@electric-sql/pglite": "^0.3.14",
-  "@fontsource-variable/dm-sans": "^5",
-  "@fontsource-variable/nunito": "^5",
-  "@phosphor-icons/react": "^2",
-  "@revenuecat/purchases-capacitor": "^15.3.1",
-  "dotenv": "^17",
-  "express": "^5.1",
-  "express-rate-limit": "^8",
-  "helmet": "^8",
-  "nodemailer": "^10.6.7",
-  "pg": "^8",
-  "react": "^19.2",
-  "react-dom": "^19.2",
-  "stripe": "^20",
-  "tsx": "^4",
-  "zod": "^4"
- },
- "devDependencies": {
-  "@capacitor/cli": "^8",
-  "@playwright/test": "^1.60",
-  "@types/express": "^5",
-  "@types/node": "^24",
-  "@types/nodemailer": "^7",
-  "@types/pg": "^8",
-  "@types/react": "^19",
-  "@types/react-dom": "^19",
-  "prettier": "^3",
-  "sharp": "^0.34",
-  "typescript": "^5.9",
-  "vite": "^7"
- }
+  "name": "piplo",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "tsx server/index.ts",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "start": "tsx server/index.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "e2e": "playwright test",
+    "admin": "tsx server/promote.ts",
+    "migrate": "tsx server/migrate.ts",
+    "mobile": "npm run build && cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8",
+    "@capacitor/core": "^8",
+    "@capacitor/ios": "^8",
+    "@electric-sql/pglite": "^0.3.14",
+    "@fontsource-variable/dm-sans": "^5",
+    "@fontsource-variable/nunito": "^5",
+    "@phosphor-icons/react": "^2",
+    "@revenuecat/purchases-capacitor": "^15.3.1",
+    "dotenv": "^17",
+    "express": "^5.1",
+    "express-rate-limit": "^8",
+    "helmet": "^8",
+    "jose": "^6.3.1",
+    "nodemailer": "^10.6.7",
+    "pg": "^8",
+    "react": "^19.2",
+    "react-dom": "^19.2",
+    "stripe": "^20",
+    "tsx": "^4",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8",
+    "@playwright/test": "^1.60",
+    "@types/express": "^5",
+    "@types/node": "^24",
+    "@types/nodemailer": "^7",
+    "@types/pg": "^8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "prettier": "^3",
+    "sharp": "^0.35.6",
+    "typescript": "^5.9",
+    "vite": "^7"
+  }
 }

@@ -27,3 +27,6 @@ Role matrix tests and type checking passed. JSON lesson editing, workflow, plan 
 
 ## 9. Offline and mobile
 Generated iOS and Android projects, icons and permission descriptions. npm run mobile passed web build and both cap sync steps. No Xcode or Android SDK available. Offline replay still to validate in Chrome.
+
+## 10. Verification and fixes
+The final run passed 12 unit and API tests and 10 Chrome tests. The browser suite includes a staff edit, offline replay, sign-in, paid cancellation, a free lesson, accessibility preferences and responsive checks at five widths. Fixed a tablet banner overflow, stale selectors, login navigation timing and an intermittent test crash caused by eagerly opening the development database. The complete npm audit reported zero known issues after upgrading sharp. TypeScript, Vite and both native syncs passed. A separate local backup reopened with 54 lessons. External provider authentication, native compilation, server PostgreSQL and public staging remain untested.
