@@ -3,7 +3,7 @@ const text=z.string().trim().min(1).max(500)
 export const exercise=z.object({kind:z.enum(['choice','listen','build','translate','blank','read','speak','dictate','correct','order','dialogue','image','context','match','write']),prompt:text,target:text,accept:z.array(text).min(1).max(12),options:z.array(text).max(12).default([]),explain:text})
 export type Exercise=z.infer<typeof exercise>&{id:string}
 export const lessonSchema=z.object({title:text,note:text,words:z.array(z.tuple([text,text])).max(60),context:text,questions:z.array(exercise).min(1).max(40)})
-export type Lesson=z.infer<typeof lessonSchema>&{id:string,questions:Exercise[],unit:string,position:number,paid:boolean,locked:boolean,done:boolean,number:number,heading:string,section:string,cefr:string,version:number}
+export type Lesson=Omit<z.infer<typeof lessonSchema>,"questions">&{id:string,questions:Exercise[],unit:string,position:number,paid:boolean,locked:boolean,done:boolean,number:number,heading:string,section:string,cefr:string,version:number}
 export type Profile={user_id:string,name:string,course:string,prefs:Record<string,any>}
 export interface State{
  profile:Profile;email:string|null;verified:boolean;role?:string;courses:any[];languages:any[];lessons:Lesson[];runs:any[];mastery:any[];notices:any[];plan:string;plans:any[];subscription?:any;payments:any[];usage:number;platform:any;ai:boolean;league:any[];stripe:boolean;local:boolean;placement?:number
@@ -31,3 +31,4 @@ export function stats(s:State,at=Date.now()){
 export const shuffle=<T,>(a:T[])=>{const out=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
 export const submit=z.object({id:z.string().uuid(),lesson:text,version:z.number().int(),kind:z.enum(['lesson','practice','review','speech']),answers:z.array(z.object({id:text,value:z.string().max(800),seconds:z.number().int().min(0).max(3600)})).min(1).max(40)})
 export type Submission=z.infer<typeof submit>
+

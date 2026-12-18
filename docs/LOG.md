@@ -12,3 +12,6 @@ Unit checks passed for alternatives, accents, credit, spacing and calendar trans
 
 ## 4. Curriculum
 Catalog checks and PGlite import ran. 48 Spanish lessons plus 6 sample lessons are drafts. No human review, validated CEFR coverage or certification. Empty levels are reserved for planning.
+
+## 5. Learner experience
+Type checks and scoring tests passed. Inspected Chrome images at 1440, 820 and 390. Addressed tablet overlap. Added practice, placement, account settings, weekly ranking, reminders and achievements. Rankings use display names by opt-in. Navigation labels only have the Slovak option.

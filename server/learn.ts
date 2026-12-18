@@ -21,7 +21,8 @@ export async function state(u:User){
  const done=new Set(runs.filter(r=>r.kind==='lesson').map(r=>r.lesson))
  const rows=course?await q("select l.id,l.title,l.position,l.unit,l.body,un.title heading,un.paid,se.title section,lv.cefr,c.version,dense_rank() over(order by lv.cefr,se.position,un.position)::int as number "+join+"where c.id=$1 order by lv.cefr,se.position,un.position,l.position",[course.id]):[]
  const questions=course?await q("select e.* "+join+"join exercises e on l.id=e.lesson where c.id=$1 and (not un.paid or $2) order by e.position",[course.id,plan!=='free']):[]
- const byLesson=Map.groupBy(questions,x=>x.lesson)
+ const byLesson=new Map<string,any[]>()
+ for(const e of questions)byLesson.set(e.lesson,[...(byLesson.get(e.lesson)||[]),e])
  const lessons=rows.map(({body,...l})=>{
  const locked=l.paid&&plan==='free'
  return {...l,done:done.has(l.id),locked,...(locked?{words:[]} :body),questions:(byLesson.get(l.id)||[]).map(e=>({...e.data,id:e.id}))}})
@@ -55,7 +56,7 @@ export async function finish(input:any,u:User){
  const items=await q('select * from exercises where lesson=$1',[b.lesson])
  const selected=b.answers.map(a=>items.find(x=>x.id===a.id))
  requireThat(new Set(b.answers.map(a=>a.id)).size===b.answers.length&&selected.every(Boolean)&&(b.kind!=='lesson'||selected.length===items.length),'Check your submission.',400)
- const results=selected.map((e,i)=>accepts(e.data,b.answers[i].value))
+ const results=selected.map((e,i)=>accepts(b.kind==='speech'?{...e.data,accept:[e.data.target]}:e.data,b.answers[i].value))
  const score=results.filter(Boolean).length
  const repeat=await q("select 1 from runs where lesson=$1 and kind=$2 and ($2='lesson' or created>=current_date) limit 1",[b.lesson,b.kind])
  const xp=points(b.kind,score,results.length,!!repeat.length)
