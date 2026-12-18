@@ -1,0 +1,6 @@
+# Piplo
+One semantic React interface for web and the Capacitor native shells keeps the same exercises, focus order and offline data format on all three platforms. TypeScript contracts and scoring rules are shared by client and server. The server independently loads the lesson revision, validates every submitted answer and awards credit. Browser state never sets access or XP.
+
+The Node API owns SQL. Local single-process development uses PGlite. A DATABASE_URL selects a PostgreSQL connection pool for shared deployments. Owner transactions cover sessions, billing and authorized staff work. Learner transactions SET LOCAL ROLE and bind an authenticated UUID to row-level policies. The role has no write privileges on billing or staff membership. Use a dedicated private database, never expose these credentials or tables to a public Data API. PostgreSQL policies documented at [Row Security Policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html).
+
+The design system uses a deep teal action color, ink typography, a warm coral accent on Pip the puffin, rounded Nunito headings, DM Sans body, low-contrast neutral surfaces and consistent Phosphor icons. Desktop has a fixed navigation rail, learning column and daily progress cards. On a phone, the rail becomes bottom navigation and the lesson takes the full viewport.

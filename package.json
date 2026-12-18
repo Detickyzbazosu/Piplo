@@ -1,0 +1,7 @@
+{
+ "name":"piplo","version":"0.1.0","type":"module","private":true,"engines":{"node":">=22.18"},
+ "scripts":{"dev":"tsx server/index.ts","build":"tsc --noEmit && vite build","start":"tsx server/index.ts","test":"tsx --test tests/*.test.ts","e2e":"playwright test","admin":"tsx server/promote.ts","migrate":"tsx server/migrate.ts","mobile":"npm run build && cap sync"},
+ "dependencies":{
+ "@capacitor/core":"^8","@capacitor/ios":"^8","@capacitor/android":"^8","@electric-sql/pglite":"^0.3.14","@fontsource-variable/nunito":"^5","@fontsource-variable/dm-sans":"^5","@phosphor-icons/react":"^2","express":"^5.1","express-rate-limit":"^8","helmet":"^8","pg":"^8","nodemailer":"^7","stripe":"^20","react":"^19.2","react-dom":"^19.2","tsx":"^4","zod":"^4","dotenv":"^17"},
+ "devDependencies":{"@capacitor/cli":"^8","@playwright/test":"^1.60","@types/express":"^5","@types/pg":"^8","@types/nodemailer":"^7","@types/node":"^24","@types/react":"^19","@types/react-dom":"^19","typescript":"^5.9","vite":"^7","sharp":"^0.34","prettier":"^3"}
+}
