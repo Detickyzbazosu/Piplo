@@ -1,3 +1,4 @@
+import { expand } from './expansion.ts'
 import { applied, workshop } from '../content/workshops.ts'
 import { languages, catalog } from '../content/courses.ts'
 import { tx, type Q } from './db.ts'
@@ -11,8 +12,9 @@ export async function saveLesson(
   l: z.infer<typeof lessonSchema>,
 ) {
   const { questions, title, ...body } = l
+  await q('delete from lesson_audio where lesson=$1', [id])
   await q(
-    'insert into lessons values($1,$2,$3,$4,$5) on conflict(id) do update set title=excluded.title,body=excluded.body',
+    'insert into lessons(id,unit,title,position,body) values($1,$2,$3,$4,$5) on conflict(id) do update set title=excluded.title,body=excluded.body',
     [id, unit, title, position, JSON.stringify(body)],
   )
   await q('delete from exercises where lesson=$1', [id])
@@ -54,13 +56,10 @@ export async function seed() {
               Math.floor(i / 4) + 1,
             ],
           )
-          await q('insert into units values($1,$2,$3,$4,$5)', [
-            uid,
-            section,
-            unit.title,
-            i + 1,
-            i > 0 && c.id !== 'es',
-          ])
+          await q(
+            'insert into units(id,section,title,position,paid) values($1,$2,$3,$4,$5)',
+            [uid, section, unit.title, i + 1, i > 0 && c.id !== 'es'],
+          )
           for (const [p, l] of unit.lessons.entries())
             await saveLesson(q, uid + 'l' + (p + 1), uid, p + 1, l)
         }
@@ -109,5 +108,6 @@ export async function seed() {
       }
       await q("insert into settings values('pairs1','true')")
     }
+    await expand(q, saveLesson)
   })
 }

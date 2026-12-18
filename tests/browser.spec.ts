@@ -23,8 +23,23 @@ async function lesson(page: Page) {
   await click('Continue')
   await page.locator('.options button').filter({ hasText: 'Hola' }).click()
   await click('Check answer')
+  await click('Continue')
+  await page
+    .locator('.options button')
+    .filter({ hasText: 'Hasta luego' })
+    .click()
+  await click('Check answer')
+  for (const answer of ['Buenas noches', 'Buenos días', 'Hasta luego']) {
+    await click('Continue')
+    await page.getByLabel('Your answer', { exact: true }).fill(answer)
+    await click('Check answer')
+  }
+  await click('Continue')
+  for (const answer of ['Good night', 'Good morning', 'Hello'])
+    await click(answer)
+  await click('Check answer')
   await click('Finish')
-  await expect(page.getByText('5 / 5', { exact: true })).toBeVisible()
+  await expect(page.getByText('10 / 10', { exact: true })).toBeVisible()
 }
 for (const width of [1440, 1024, 820, 390, 350])
   test('responsive learning at ' + width, async ({ page }) => {

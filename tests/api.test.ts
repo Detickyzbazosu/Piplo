@@ -6,6 +6,8 @@ Object.assign(process.env, {
   PIPLO_TEST: '1',
   NODE_ENV: 'test',
   PUBLIC_ORIGIN: 'http://127.0.0.1:4197',
+  SPEECH_FOLDER: '.data-test/audio',
+  AUDIO_PRIVATE_CONTAINER_SAS: '',
   DATA_DIR: 'memory://',
   DATABASE_URL: '',
   STRIPE_SECRET_KEY: '',
@@ -93,8 +95,20 @@ test('enrollment, scoring, idempotency, study history and RLS', async () => {
     l = s.lessons[0],
     r = run(l),
     neighbor = await browser()()
-  assert.equal(s.lessons.length, 48)
-  assert.equal(s.lessons.flatMap((l: any) => l.questions).length, 270)
+  const { batches, validateLesson } = await import('../content/compile.ts')
+  const groups = batches().filter((x) => x.lang === 'es')
+  assert.equal(s.lessons.length, 48 + 8 * groups.length)
+  await tx(async (q) => {
+    for (const l of await q(
+      'select l.id,l.body,l.title,(select jsonb_agg(data order by position) from exercises where lesson=l.id) questions from lessons l',
+    )) {
+      validateLesson({ ...l.body, ...l })
+    }
+  })
+  assert.equal(
+    s.lessons.flatMap((l: any) => l.questions).length,
+    480 + groups.filter((b) => b.level === 'A1').length * 82 + 30,
+  )
   assert.equal(s.plan, 'free')
   await b('finish', { ...r, answers: r.answers.slice(1) }, 400)
   const responses = await Promise.all([b('finish', r), b('finish', r)])
@@ -104,10 +118,10 @@ test('enrollment, scoring, idempotency, study history and RLS', async () => {
   second.answers[0].value = 'incorrect'
   const result = await b('finish', second)
   assert.equal(result.ad, true)
-  assert.equal(result.score, 5)
+  assert.equal(result.score, 9)
   const next = await b()
   assert.equal(next.runs.length, 2)
-  assert.equal(next.mastery.length, 11)
+  assert.equal(next.mastery.length, 20)
   assert.equal(next.lessons[0].done, true)
   assert.equal(next.mastery[0].level, 0)
   const uid = neighbor.profile.user_id
@@ -141,15 +155,18 @@ test('locked units omit content, local billing, removal of ads, cancellation and
   await b()
   await b('update', { course: 'fr', settings: { plan: 'premium' } })
   const initial = await b()
-  assert.equal(initial.lessons[2].locked, true)
-  assert.deepEqual(initial.lessons[2].questions, [])
+  const gated = initial.lessons.findIndex(
+    (l: any) => l.cefr === 'A2' && l.position === 2,
+  )
+  assert.equal(initial.lessons[gated].locked, true)
+  assert.deepEqual(initial.lessons[gated].questions, [])
   await b('billing', { ...plus, amount: 0 }, 409)
   await b('billing', plus)
   await b('billing', plus)
   const paid = await b()
   assert.equal(paid.payments.length, 1)
   assert.equal(paid.plan, 'plus')
-  const r = run(paid.lessons[2])
+  const r = run(paid.lessons[gated])
   assert.equal((await b('finish', run(paid.lessons[0]))).ad, false)
   assert.equal((await b('finish', r)).ad, false)
   await b('billing', { action: 'cancel' })
@@ -170,6 +187,100 @@ test('locked units omit content, local billing, removal of ads, cancellation and
   )
   assert.equal((await b()).plan, 'free')
 })
+test('regional level checks, samples, grading and entitlement enforcement', async () => {
+  const { assess } = await import('../shared/model.ts')
+  const b = browser()
+  await b()
+  for (const course of ['es', 'fr', 'it', 'de']) {
+    await b('update', { course })
+    const s = await b()
+    for (const level of ['A1', 'A2', 'B1', 'B2']) {
+      const path = s.lessons.filter((x: any) => x.cefr === level)
+      const available = path.filter((x: any) => !x.locked)
+      assert.equal(available.length, level === 'A1' ? path.length : 1)
+      assert.ok(
+        available.every(
+          (x: any) => x.questions.length >= 10 && x.unit_objective,
+        ),
+      )
+      const questions = assess(available.map((x: any) => x.questions))
+      assert.ok(questions.length >= 10)
+      if (course === 'de' && level === 'A1') {
+        const submission = {
+          ...run({ ...available[0], questions }),
+          kind: 'assessment',
+        }
+        await b(
+          'finish',
+          { ...submission, answers: submission.answers.slice(1) },
+          409,
+        )
+        const grade = await b('finish', submission)
+        assert.equal(grade.score, 12)
+        assert.ok(!(await b()).lessons[0].done)
+      }
+    }
+  }
+  await b('billing', plus)
+  const all = (await b()).lessons
+  assert.ok(all.every((x: any) => !x.locked && x.questions.length >= 10))
+  const path = all.filter((x: any) => x.cefr === 'B2')
+  const questions = assess<any>(path.map((x: any) => x.questions))
+  assert.ok(questions.at(-1)?.script)
+  assert.equal(
+    (
+      await b('finish', {
+        ...run({ ...path[0], questions }),
+        kind: 'assessment',
+      })
+    ).score,
+    12,
+  )
+})
+test('voice generation deduplicates, validates, accounts for budget and protects locked audio', async () => {
+  const { renderBatch, manifest, cast, azure } =
+    await import('../server/audio.ts')
+  for (const region of Object.keys(cast))
+    assert.equal(new Set(cast[region]).size, 4)
+  assert.equal(azure.voice('de-DE', 0), 'de-DE-KatjaNeural')
+  const b = browser()
+  await b()
+  await b('update', { course: 'de' })
+  let calls = 0
+  const engine = {
+    id: 'fixture',
+    micros: 0,
+    voice: (_: string, i: number) => String(i),
+    async render() {
+      calls++
+      return Buffer.concat([Buffer.from('ID3'), Buffer.alloc(600)])
+    },
+  }
+  const clips = await tx((q) => manifest(q, engine, true))
+  const paid = clips.find((c) => c.lessons.every((l) => l === 'depathB2u2l8'))!
+  const free = clips.find((c) => c.lessons.includes('depathA1u1l1'))!
+  const filter = (c: any) => c.id === paid.id || c.id === free.id
+  assert.equal(
+    (await renderBatch({ ...engine, micros: 1 }, 2, true, () => true)).made,
+    0,
+  )
+  assert.equal((await renderBatch(engine, 2, true, filter)).made, 2)
+  assert.equal((await renderBatch(engine, 2, true, filter)).skipped, 2)
+  assert.equal(calls, 2)
+  assert.ok((await b('listen', { ids: [free.id] }))[free.id])
+  await b('listen', { ids: [paid.id] }, 403)
+  await b('billing', plus)
+  const state = await b()
+  assert.ok(state.audio[paid.phrase])
+  assert.ok((await b('listen', { ids: [paid.id] }))[paid.id])
+  await tx((q) =>
+    q(
+      "update subscriptions set expires=now()-interval '1 day' where user_id=$1",
+      [state.profile.user_id],
+    ),
+  )
+  await b('listen', { ids: [paid.id] }, 403)
+})
 test('content editing, review separation, publication, staff log and feedback', async () => {
   const a = browser(),
     b = browser()
@@ -188,11 +299,35 @@ test('content editing, review separation, publication, staff log and feedback', 
   await a('admin', { action: 'lesson', value: l, version: 1 })
   await a('admin', { action: 'submit', value: 'it', version: 2 })
   await a('admin', { action: 'approve', value: 'it', version: 3 }, 403)
+  await b('admin', { action: 'approve', value: 'it', version: 3 }, 409)
+  const ids = new Map<string, string>()
+  for (const entry of w.tree)
+    if (entry.course === 'it') ids.set(entry.unit_id, entry.id)
+  const review = (id: string) => ({
+    action: 'unitReview',
+    version: 3,
+    value: { id, verdict: 'approved', feedback: 'Test fixture only' },
+  })
+  await a('admin', review(l.id), 403)
+  for (const id of ids.values()) await b('admin', review(id))
   await b('admin', { action: 'approve', value: 'it', version: 3 })
   await a('admin', { action: 'publish', value: 'it', version: 4 })
   await b('report', { message: 'A translation suggestion' })
   const updated = await a('admin', { action: 'view' })
-  assert.equal(updated.audit.length, 4)
+  assert.equal(updated.audit.length, 4 + ids.size)
+  const access = {
+    action: 'access',
+    version: 5,
+    value: { id: l.id, paid: true },
+  }
+  await b('admin', access, 403)
+  await a('admin', access)
+  await b('update', { course: 'it' })
+  assert.equal((await b()).lessons[0].locked, true)
+  await a('admin', { ...access, version: 6, value: { id: l.id, paid: null } })
+  assert.equal((await b()).lessons[0].locked, false)
+  await b('admin', { action: 'audio', value: w.audio }, 403)
+  await a('admin', { action: 'audio', value: w.audio })
   assert.equal(updated.reports.length, 1)
   assert.equal(
     updated.courses.find((x: any) => x.id === 'it').status,

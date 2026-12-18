@@ -275,7 +275,11 @@ export function Account() {
               {
                 name,
                 course,
-                settings: { ...settings, daily: Number(settings.daily) },
+                settings: {
+                  ...settings,
+                  daily: Number(settings.daily),
+                  voice: Number(settings.voice || 0),
+                },
               },
               setup ? 'placement' : page === 'goals' ? 'learn' : undefined,
             )
@@ -350,6 +354,23 @@ export function Account() {
               {toggle('motion', 'Reduce motion')}
               {toggle('big', 'Larger text')}
               {toggle('mute', 'Show transcripts by default')}
+              {toggle('autoplay', 'Play listening prompts automatically')}
+              {toggle('slow', 'Prefer slow playback for quick listens')}
+              <Select
+                label="Preferred voice when available"
+                {...bind('voice')}
+                options={[
+                  [0, 'Dialogue cast'],
+                  [1, 'Voice 1'],
+                  [2, 'Voice 2'],
+                  [3, 'Voice 3'],
+                  [4, 'Voice 4'],
+                ]}
+              />
+              <small>
+                Recorded lines use the available cast. Device voices depend on
+                the language packs installed.
+              </small>
               <h3>Notifications</h3>
               {toggle('updates', 'Show course announcements')}
               {toggle('remind', 'Daily reminder while Piplo is open')}

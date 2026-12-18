@@ -27,7 +27,7 @@ import {
   FlagCheckered,
 } from '@phosphor-icons/react'
 import { Progress, useApp, pickLesson, Speak } from './core'
-import { stats, localDay } from '../shared/model'
+import { assess, stats, localDay } from '../shared/model'
 const icons = [
   HandWaving,
   ChatCircleDots,
@@ -184,10 +184,10 @@ function Aside() {
 }
 export function Home() {
   const { s, start, go } = useApp(),
-    next = pickLesson(s)
+    suggested = pickLesson(s)
   const [selected, set] = useState(0),
     [open, show] = useState(false)
-  if (!next)
+  if (!suggested)
     return (
       <section className="card">
         <h2>No available lessons</h2>
@@ -198,8 +198,22 @@ export function Home() {
       </section>
     )
   const units = [...new Map(s.lessons.map((l) => [l.number, l])).values()]
-  const unit = selected || next.number,
+  const unit =
+      selected && units.some((x) => x.number === selected)
+        ? selected
+        : suggested.number,
     rows = s.lessons.filter((l) => l.number === unit)
+  const next =
+    rows.find((x) => !x.done && !x.locked) ||
+    rows.find((x) => !x.locked) ||
+    rows[0]
+  const level = next.cefr
+  const path = s.lessons.filter((x) => x.cefr === level)
+  const unlocked = path.filter((x) => !x.locked)
+  const check = assess(unlocked.map((x) => x.questions))
+  const previous = s.runs.find(
+    (x) => x.kind === 'assessment' && x.lesson === unlocked[0]?.id,
+  )
   const done = rows.filter((l) => l.done).length
   const course = s.courses.find((c) => c.id === s.profile.course)
   return (
@@ -213,12 +227,17 @@ export function Home() {
             <h1 className={next.title.length > 25 ? 'long' : ''}>
               {next.title}
             </h1>
-            <button className="primary big" onClick={() => start(next)}>
-              {next.done
-                ? 'Review lesson'
-                : s.runs.length
-                  ? 'Continue'
-                  : 'Start lesson'}
+            <button
+              className="primary big"
+              onClick={() => (next.locked ? go('plans') : start(next))}
+            >
+              {next.locked
+                ? 'View Plus'
+                : next.done
+                  ? 'Review lesson'
+                  : s.runs.length
+                    ? 'Continue'
+                    : 'Start lesson'}
               <ArrowRight weight="bold" />
             </button>
           </div>
@@ -260,11 +279,60 @@ export function Home() {
             )}
           </div>
         </div>
+        <div className="levels row wrap">
+          {[...new Set(units.map((l) => l.cefr))].map((l) => (
+            <button
+              key={l}
+              aria-pressed={l === level}
+              onClick={() => {
+                const target = units.find((x) => x.cefr === l)!
+                set(target.number)
+                show(false)
+              }}
+            >
+              {l}
+            </button>
+          ))}
+          {check.length > 0 && (
+            <button
+              className="levelCheck"
+              onClick={() =>
+                start(
+                  {
+                    ...unlocked[0],
+                    title:
+                      level +
+                      ' progress check' +
+                      (path.length !== unlocked.length ? ' · Preview' : ''),
+                    questions: check,
+                  },
+                  'assessment',
+                )
+              }
+            >
+              {level}{' '}
+              {path.length !== unlocked.length
+                ? 'preview check'
+                : 'progress check'}
+              {previous ? ' · ' + previous.score + '/' + previous.total : ''}{' '}
+              <ArrowRight />
+            </button>
+          )}
+        </div>
         <div className="card path">
           <div className="unitHead">
             <div>
-              <span className="label">Unit {unit}</span>
+              <span className="label">
+                {level} · Unit {unit}
+                {course.status !== 'published' ? ' · Draft' : ''}
+              </span>
               <h3>{rows[0]?.heading}</h3>
+              {next.unit_objective?.includes(' · ') &&
+                next.section === 'In conversation' && (
+                  <small>
+                    Focus · {next.unit_objective.split(' · ').at(-1)}
+                  </small>
+                )}
             </div>
             <div className="unitProgress">
               <small>
@@ -295,7 +363,10 @@ export function Home() {
                 <span className="grow">
                   <b>{l.title}</b>
                   <small>
-                    {i === 3 ? 'Unit review' : 'Lesson ' + l.position} <i>•</i>{' '}
+                    {l.assessment === 'unit'
+                      ? 'Unit review'
+                      : 'Lesson ' + l.position}{' '}
+                    <i>•</i>{' '}
                     {l.locked
                       ? 'Plus'
                       : l.done
@@ -326,7 +397,7 @@ export function Home() {
         <small className="status">
           {course.status === 'published'
             ? 'Published'
-            : 'Course preview · Awaiting teacher review'}{' '}
+            : 'Draft · Awaiting teacher review'}{' '}
           · {course.title}
         </small>
       </section>

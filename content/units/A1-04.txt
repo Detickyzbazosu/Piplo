@@ -1,0 +1,13 @@
+Order a meal
+es|Quiero is a direct order. Quería softens a request in a café in Spain. Para mí identifies who is ordering. Say la cuenta to ask for the bill.
+de|With möchten, the object is accusative. Der Tee becomes einen Tee, but das Wasser remains ein Wasser. Use Sie with staff you do not know.
+it|Vorrei is a polite way to order. Del pane requests some bread. Un caffè normally refers to an espresso in an Italian bar.
+fr|Use du for masculine mass nouns, de la for feminine ones and de l’ before a vowel. Je voudrais makes an order more polite.
+A table|A table for how many?/For two, please.|¿Mesa para cuántos?/Para dos, por favor.|Ein Tisch für wie viele Personen?/Für zwei, bitte.|Un tavolo per quante persone?/Per due, per favore.|Une table pour combien de personnes ?/Pour deux, s’il vous plaît.
+A menu|Can I see the menu?/Of course, here it is.|¿Puedo ver la carta?/Claro, aquí tiene.|Kann ich die Speisekarte sehen?/Natürlich, hier bitte.|Posso vedere il menù?/Certo, ecco a Lei.|Je peux voir la carte ?/Bien sûr, la voici.
+A drink|What would you like to drink?/I’d like a tea with lemon.|¿Qué quiere tomar?/Quería un té con limón.~Quisiera un té con limón.|Was möchten Sie trinken?/Ich möchte einen Tee mit Zitrone.|Che cosa desidera bere?/Vorrei un tè al limone.|Que voulez-vous boire ?/Je voudrais un thé au citron.
+Still or sparkling|Do you want sparkling water?/Still water for me, please.|¿Quiere agua con gas?/Para mí, agua sin gas, por favor.|Möchten Sie Wasser mit Kohlensäure?/Für mich bitte stilles Wasser.|Vuole acqua frizzante?/Per me acqua naturale, grazie.|Vous voulez de l’eau gazeuse ?/De l’eau plate pour moi, s’il vous plaît.
+The daily special|What’s the dish of the day?/Rice with vegetables.|¿Cuál es el plato del día?/Arroz con verduras.|Was ist das Tagesgericht?/Reis mit Gemüse.|Qual è il piatto del giorno?/Riso con verdure.|Quel est le plat du jour ?/Du riz aux légumes.
+More bread|Would you like some more bread?/Yes, just a little.|¿Quiere más pan?/Sí, solo un poco.|Möchten Sie noch etwas Brot?/Ja, nur ein bisschen.|Vuole ancora del pane?/Sì, solo un po’.|Vous voulez encore du pain ?/Oui, juste un peu.
+Dessert|And for dessert?/An apple tart, please.|¿Y de postre?/Una tarta de manzana, por favor.|Und zum Nachtisch?/Einen Apfelkuchen, bitte.|E per dolce?/Una torta di mele, grazie.|Et comme dessert ?/Une tarte aux pommes, s’il vous plaît.
+Settle up|Anything else?/No, just the bill, please.|¿Algo más?/No, solo la cuenta, por favor.|Sonst noch etwas?/Nein, nur die Rechnung, bitte.|Altro?/No, solo il conto, grazie.|Autre chose ?/Non, juste l’addition, s’il vous plaît.

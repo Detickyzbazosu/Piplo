@@ -13,6 +13,7 @@
     "test": "tsx --test tests/*.test.ts",
     "e2e": "playwright test",
     "admin": "tsx server/promote.ts",
+    "audio": "tsx server/render.ts",
     "migrate": "tsx server/migrate.ts",
     "mobile": "npm run build && cap sync"
   },

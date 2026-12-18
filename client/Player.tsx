@@ -1,3 +1,5 @@
+import { Recorder, Feedback, WordAudio, silence } from './Speech'
+import { Dialogue } from './Dialogue'
 import { Picture } from './Picture'
 import { useState, useEffect, useRef } from 'react'
 import {
@@ -71,8 +73,9 @@ export function Player({
         ? order.map((i) => options[index][i]).join(' ')
         : typed
   const show = feedback !== null
-  const expected = speech ? { ...e, accept: [e.target] } : e
+  const expected = kind === 'speech' ? { ...e, accept: [e.target] } : e
   const locale = s.courses.find((c) => c.id === s.profile.course)?.locale
+  useEffect(() => () => silence(), [index])
   async function advance() {
     if (busy) return
     if (!show) {
@@ -125,7 +128,9 @@ export function Player({
             ? 'Saved for sync'
             : kind === 'lesson'
               ? 'Lesson complete!'
-              : 'Practice complete!'}
+              : kind === 'assessment'
+                ? 'Level check complete!'
+                : 'Practice complete!'}
         </h1>
         <p>{l.title}</p>
         <div className="row">
@@ -140,6 +145,14 @@ export function Player({
             <small>Correct</small>
           </div>
         </div>
+        {kind === 'assessment' && (
+          <p>
+            {result.score / result.total >= 0.8
+              ? 'Try the next unit.'
+              : 'Revisit these topics and try again.'}{' '}
+            This checks available lessons and does not certify a CEFR level.
+          </p>
+        )}
         {result.ad && (
           <div className="testad">
             <small>Test advertisement</small>Paper Trail · A notebook for your
@@ -218,11 +231,18 @@ export function Player({
           {e.kind === 'image' && !speech ? (
             <Picture name={e.target} />
           ) : audio && !speech ? (
-            <div className="audio">
-              <Speak text={e.target} />
+            <div className="audio stack">
+              <Speak
+                key={index}
+                text={e.script || e.target}
+                full
+                auto
+                role={e.speaker}
+              />
               <details key={index} open={s.profile.prefs.mute || undefined}>
                 <summary>Show transcript</summary>
-                {e.target}
+                {!e.script && <WordAudio text={e.target} />}
+                {e.script || e.target}
               </details>
             </div>
           ) : (
@@ -232,7 +252,7 @@ export function Player({
               <div className="prompt row">
                 {speech || ['choice', 'image'].includes(e.kind) ? (
                   <>
-                    <Speak text={e.target} />
+                    <Speak text={e.target} role={e.speaker} />
                     {e.target}
                   </>
                 ) : (
@@ -243,6 +263,8 @@ export function Player({
           )}
           {speech && (
             <>
+              <WordAudio text={e.target} />
+              <Recorder key={index} prompt={e.target} />
               <small>
                 Speech recognition may send audio to your device provider. You
                 can type instead. Feedback compares the transcript.
@@ -345,6 +367,23 @@ export function Player({
               <div>{e.explain}</div>
             </div>
           )}
+          {speech && show && (
+            <div className="stack">
+              <Feedback target={e.target} value={typed} />
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  check(null)
+                  type('')
+                  set(record.slice(0, -1))
+                  ts.current = Date.now()
+                }}
+              >
+                Repeat phrase
+              </button>
+            </div>
+          )}
           <button disabled={!val.trim() || busy} className="primary big">
             {busy
               ? 'Saving…'
@@ -355,6 +394,12 @@ export function Player({
                 : 'Check answer'}
             <ArrowRight />
           </button>
+          {kind !== 'assessment' && (
+            <details className="card" key={'study' + index}>
+              <summary>Study dialogue & grammar</summary>
+              <Dialogue lesson={l} />
+            </details>
+          )}
         </form>
       )}
     </section>

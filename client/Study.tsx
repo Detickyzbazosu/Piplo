@@ -1,3 +1,4 @@
+import { Dialogue } from './Dialogue'
 import { useState } from 'react'
 import {
   BookOpen,
@@ -66,9 +67,14 @@ export function Study() {
     [custom, choose] = useState(''),
     [timed, time] = useState(false)
   const available = s.lessons.filter((l) => !l.locked),
-    words = available.flatMap((l) => l.words)
+    words = [
+      ...new Map(
+        available.flatMap((l) => l.words).map((w) => [w[0], w]),
+      ).values(),
+    ]
   const [tests] = useState(() =>
     available
+      .filter((l) => l.cefr === 'A1' && l.questions[0]?.kind === 'choice')
       .filter((_, idx) => idx % 8 === 0)
       .map((l) => ({
         ...l.questions[0],
@@ -95,8 +101,10 @@ export function Study() {
               </div>
               <div>{c.title}</div>
               <small>
-                {c.sample ? 'Sample · Plus after unit 1' : 'Free'} ·{' '}
-                {c.status === 'published' ? 'Published' : 'Draft preview'}
+                {c.syllabus
+                  ? 'Free A1 · A2–B2 previews'
+                  : 'See access by lesson'}{' '}
+                · {c.status === 'published' ? 'Published' : 'Draft preview'}
               </small>
             </button>
           ))}
@@ -311,11 +319,7 @@ export function Study() {
             .map((l) => (
               <div key={l.id} className="card stack">
                 <h3>{l.title}</h3>
-                <p>{l.note}</p>
-                <div className="row">
-                  <Speak text={l.context} />
-                  {l.context}
-                </div>
+                <Dialogue lesson={l} />
                 <button className="link" onClick={() => start(l)}>
                   Open lesson
                 </button>

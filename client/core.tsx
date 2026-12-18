@@ -99,32 +99,7 @@ export function Progress({
     </div>
   )
 }
-export function Speak({ text, locale }: { text: string; locale?: string }) {
-  const { s, toast } = useApp()
-  return (
-    <button
-      type="button"
-      aria-label="Listen"
-      className="round soft"
-      onClick={() => {
-        if (!window.speechSynthesis)
-          return toast('Audio unavailable. Use the transcript.')
-        speechSynthesis.cancel()
-        const a = new SpeechSynthesisUtterance(text)
-        a.lang =
-          locale ||
-          s.courses.find((c) => c.id === s.profile.course)?.locale ||
-          'es-ES'
-        a.rate = 0.84
-        a.onerror = () =>
-          toast('Choose a voice on this device or use the transcript.')
-        speechSynthesis.speak(a)
-      }}
-    >
-      <SpeakerHigh weight="bold" />
-    </button>
-  )
-}
+export { Speak } from './Speech'
 export function Tile({
   icon: Icon,
   color = 'teal',

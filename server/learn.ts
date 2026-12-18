@@ -8,7 +8,7 @@ import {
   prefs,
   type User,
 } from './core.ts'
-import { accepts, schedule, points, submit } from '../shared/model.ts'
+import { assess, accepts, schedule, points, submit } from '../shared/model.ts'
 export const join =
   ' from lessons l join units un on un.id=l.unit join sections se on se.id=un.section join levels lv on lv.id=se.level join courses c on c.id=lv.course join languages lang on lang.code=c.target '
 export async function planFor(q: Q, id: string) {
@@ -24,7 +24,7 @@ export async function state(u: User) {
       plan = await planFor(q, id)
     const [p] = await q('select * from profiles where user_id=$1', [id])
     const courses = await q(
-      'select c.*,lang.name,lang.locale,lang.flag from courses c join languages lang on lang.code=c.target where ' +
+      'select c.*,lang.name,coalesce(c.accent,lang.locale) locale,lang.flag from courses c join languages lang on lang.code=c.target where ' +
         visible +
         " order by (c.id='es') desc,lang.name",
     )
@@ -43,7 +43,7 @@ export async function state(u: User) {
     )
     const rows = course
       ? await q(
-          'select l.id,l.title,l.position,l.unit,l.body,un.title heading,un.paid,se.title section,lv.cefr,c.version,dense_rank() over(order by lv.cefr,se.position,un.position)::int as number ' +
+          'select l.id,l.title,l.position,l.unit,l.body,un.title heading,un.objective unit_objective,coalesce(l.paid_override,un.paid) paid,se.title section,lv.cefr,c.version,dense_rank() over(order by lv.cefr,se.position,un.position)::int as number ' +
             join +
             'where c.id=$1 order by lv.cefr,se.position,un.position,l.position',
           [course.id],
@@ -53,7 +53,7 @@ export async function state(u: User) {
       ? await q(
           'select e.* ' +
             join +
-            'join exercises e on l.id=e.lesson where c.id=$1 and (not un.paid or $2) order by e.position',
+            'join exercises e on l.id=e.lesson where c.id=$1 and (not coalesce(l.paid_override,un.paid) or $2) order by e.position',
           [course.id, plan !== 'free'],
         )
       : []
@@ -73,6 +73,23 @@ export async function state(u: User) {
         })),
       }
     })
+    const audio: Record<
+      string,
+      { slot: number; id: string; engine: string }[]
+    > = Object.create(null)
+    if (course)
+      for (const x of await q(
+        'select distinct a.phrase,a.slot,a.fingerprint as id,v.engine ' +
+          join +
+          "join lesson_audio a on a.lesson=l.id join voice_assets v on v.fingerprint=a.fingerprint where c.id=$1 and v.state='ready' and ($2 or not coalesce(l.paid_override,un.paid))",
+        [course.id, plan !== 'free'],
+      )) {
+        ;(audio[x.phrase] ??= []).push({
+          slot: x.slot,
+          id: x.id,
+          engine: x.engine,
+        })
+      }
     const [settings] = await q(
       "select value from settings where key='platform'",
     )
@@ -86,6 +103,7 @@ export async function state(u: User) {
       courses,
       languages: await q('select * from languages where active order by name'),
       lessons,
+      audio,
       runs,
       placement: placement?.placement,
       mastery: await q(
@@ -166,7 +184,7 @@ export async function finish(input: any, u: User) {
     const [prev] = await q('select * from runs where id=$1', [b.id])
     if (prev) return { ...prev, replayed: true }
     const [lesson] = await q(
-      'select un.paid,l.title,c.version ' +
+      'select coalesce(l.paid_override,un.paid) paid,l.title,c.version,c.id course,lv.cefr ' +
         join +
         'join enrollments en on c.id=en.course where l.id=$1 and ' +
         visible,
@@ -183,7 +201,30 @@ export async function finish(input: any, u: User) {
       plan !== 'free' || (!lesson.paid && b.kind !== 'review'),
       'Plus required.',
     )
-    const items = await q('select * from exercises where lesson=$1', [b.lesson])
+    let items
+    if (b.kind === 'assessment') {
+      const rows = await q(
+        'select e.id,e.data,e.lesson ' +
+          join +
+          'join exercises e on e.lesson=l.id where c.id=$1 and lv.cefr=$2 and ($3 or not coalesce(l.paid_override,un.paid)) order by se.position,un.position,l.position,e.position',
+        [lesson.course, lesson.cefr, plan !== 'free'],
+      )
+      const groups = new Map<string, any[]>()
+      for (const row of rows)
+        groups.set(row.lesson, [
+          ...(groups.get(row.lesson) || []),
+          { ...row, kind: row.data.kind, script: row.data.script },
+        ])
+      items = assess([...groups.values()])
+      requireThat(
+        rows[0]?.lesson === b.lesson &&
+          items.length === b.answers.length &&
+          items.every((item, i) => item.id === b.answers[i].id),
+        'Reopen this level check.',
+        409,
+      )
+    } else
+      items = await q('select * from exercises where lesson=$1', [b.lesson])
     const selected = b.answers.map((a) => items.find((x) => x.id === a.id))
     requireThat(
       new Set(b.answers.map((a) => a.id)).size === b.answers.length &&

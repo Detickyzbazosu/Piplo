@@ -6,6 +6,8 @@ const example = {
   section: 'Getting started',
   section_no: 1,
   unit: 'First words',
+  unit_objective: 'Greet someone informally',
+  objective: 'Recognise a greeting',
   unit_no: 1,
   lesson_no: 1,
   paid: false,
@@ -69,6 +71,7 @@ function Edit({ title, item, save, generate }: any) {
 export function Admin() {
   const { s, reload, toast, go } = useApp()
   const [data, set] = useState<any>(),
+    [feedback, comment] = useState(''),
     [tab, pick] = useState(''),
     [id, focus] = useState(''),
     [lid, choose] = useState(''),
@@ -94,6 +97,7 @@ export function Admin() {
     'languages',
     'plans',
     'platform',
+    'audio',
     'reports',
     'users',
     'analytics',
@@ -103,6 +107,7 @@ export function Admin() {
   const page = tab || tabs[0],
     course = data.courses?.find((x: any) => x.id === id) || data.courses?.[0]
   const lessons = data.tree?.filter((x: any) => x.course === course?.id)
+  const current = lessons?.find((x: any) => x.id === lid)
   const canEdit = ['admin', 'editor', 'teacher'].includes(s.role),
     admin = s.role === 'admin',
     review = admin || s.role === 'reviewer'
@@ -147,6 +152,7 @@ export function Admin() {
                 onChange={(e: any) => {
                   focus(e.target.value)
                   choose('')
+                  comment('')
                 }}
               />
               <div className="row wrap">
@@ -173,11 +179,95 @@ export function Admin() {
                   ['', canEdit ? 'Import a lesson' : 'Select a lesson'],
                   ...lessons.map((x: any) => [
                     x.id,
-                    x.cefr + ' · ' + x.unit + ' / ' + x.title,
+                    (x.verdict || 'draft') +
+                      ' · ' +
+                      x.cefr +
+                      ' · ' +
+                      x.unit +
+                      ' / ' +
+                      x.title,
                   ]),
                 ]}
-                onChange={(e: any) => choose(e.target.value)}
+                onChange={(e: any) => {
+                  choose(e.target.value)
+                  comment('')
+                }}
               />
+              {current && (
+                <section className="card stack">
+                  <h3>
+                    {current.unit} · {current.verdict || 'draft'}
+                  </h3>
+                  <span>{current.unit_objective}</span>
+                  {current.feedback && <p>{current.feedback}</p>}
+                  {admin && (
+                    <Select
+                      label="Lesson access"
+                      value={
+                        current.paid_override == null
+                          ? 'default'
+                          : current.paid_override
+                            ? 'paid'
+                            : 'free'
+                      }
+                      options={[
+                        [
+                          'default',
+                          'Unit default · ' + (current.paid ? 'Plus' : 'Free'),
+                        ],
+                        ['free', 'Free'],
+                        ['paid', 'Plus and Premium'],
+                      ]}
+                      onChange={(e: any) =>
+                        save('access', {
+                          id: lid,
+                          paid:
+                            e.target.value === 'default'
+                              ? null
+                              : e.target.value === 'paid',
+                        })
+                      }
+                    />
+                  )}
+                  {review && course.status === 'pending' && (
+                    <>
+                      <p>
+                        Review every lesson in this unit. Check regional usage,
+                        translations, alternatives, grammar, cultural context,
+                        audio, assessment and level progression.
+                      </p>
+                      <textarea
+                        aria-label="Unit review notes"
+                        placeholder="Evidence and corrections"
+                        value={feedback}
+                        onChange={(e) => comment(e.target.value)}
+                        maxLength={1800}
+                      />
+                      <div className="row wrap">
+                        {['approved', 'changes'].map((verdict) => (
+                          <button
+                            key={verdict}
+                            className="secondary"
+                            disabled={feedback.trim().length < 10}
+                            onClick={async () => {
+                              await save('unitReview', {
+                                id: lid,
+                                verdict,
+                                feedback,
+                              })
+                              comment('')
+                            }}
+                          >
+                            {verdict === 'approved'
+                              ? 'Approve unit'
+                              : 'Request changes'}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </section>
+              )}
               {canEdit && ['draft', 'rejected'].includes(course.status) ? (
                 <>
                   <small>
@@ -213,6 +303,28 @@ export function Admin() {
               save={(v: any) => save('create', v)}
             />
           )}
+        </>
+      )}
+      {page === 'audio' && admin && (
+        <>
+          <section className="card stack">
+            <h3>Speech generation today</h3>
+            <span>
+              {data.audioUsage.ready} ready · {data.audioUsage.failed} failed ·{' '}
+              {data.audioUsage.chars} characters · {data.audioUsage.cost}{' '}
+              estimated micro-units
+            </span>
+            <small>
+              One million micro-units equal one billing currency unit. Zero
+              blocks paid generation. Cloud rendering also requires separate
+              operator approval.
+            </small>
+          </section>
+          <Edit
+            title="audio budget"
+            item={data.audio}
+            save={(v: any) => save('audio', v)}
+          />
         </>
       )}
       {page === 'languages' && (

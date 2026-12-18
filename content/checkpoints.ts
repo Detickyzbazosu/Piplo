@@ -1,0 +1,73 @@
+// Question, best answer, distractors, rationale. The learner hears the full scene.
+export const checkpoints: Record<string, string[]> = {
+  'A1-01': [
+    'Which detail tells you they expect to meet again soon?',
+    'They say goodbye until tomorrow.',
+    'They make plans for next month.',
+    'They exchange phone numbers.',
+    'Both speakers mention tomorrow in the farewell.',
+  ],
+  'A1-02': [
+    'Where should you go at six?',
+    'The entrance to the library',
+    'The lunch table',
+    'The birthday party',
+    'The last reply confirms the place. Half past seven is the closing time.',
+  ],
+  'A1-03': [
+    'Which activity do the friends do regularly?',
+    'They play tennis at the weekend.',
+    'They visit the sea on Sunday.',
+    'They take a family photo every Saturday.',
+    'The speaker connects tennis with Saturdays. Sunday is mentioned separately.',
+  ],
+  'A1-04': [
+    'What should the server bring after dessert?',
+    'The bill',
+    'More bread',
+    'A second tea',
+    'The final request closes the meal. The bread came earlier.',
+  ],
+  'A2-01': [
+    'Why does the traveller choose the direct service?',
+    'It saves an hour.',
+    'It has no change fee.',
+    'It leaves in the morning.',
+    'The agent says the direct trip is shorter. The fare difference still applies.',
+  ],
+  'A2-02': [
+    'What makes a refund preferable to an exchange?',
+    'The requested size is unavailable.',
+    'The customer cannot find the receipt.',
+    'The shop refuses card payments.',
+    'The broken zip motivates the return. The size shortage determines the solution.',
+  ],
+  'B1-01': [
+    'Which commitment survives the revised deadline?',
+    'The client gets a summary today.',
+    'All tables go out at noon.',
+    'The report arrives before the summary.',
+    'The speakers split the delivery. Noon concerns when to contact the client.',
+  ],
+  'B1-02': [
+    'How did the friends end up in different places?',
+    'A change of venue went unnoticed during a bike ride.',
+    'The tour started at the old library.',
+    'Both friends ignored the directions.',
+    'The rider read the message only after taking a wrong turn.',
+  ],
+  'B2-01': [
+    'Which flaw would remain if twice as many visitors answered the same survey?',
+    'It would still exclude people who no longer visit.',
+    'The opening hours would become shorter.',
+    'The figures would count only unique readers.',
+    'Increasing a sample taken inside the room cannot bring back absent readers. This is selection bias.',
+  ],
+  'B2-02': [
+    'What does the speaker ultimately endorse?',
+    'A limited trial subject to later review',
+    'Immediate closure of the reception desk',
+    'A requirement to hire more staff',
+    'Support is conditional. The speaker requests a review before a permanent change.',
+  ],
+}

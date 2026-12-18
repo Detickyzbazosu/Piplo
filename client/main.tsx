@@ -323,7 +323,11 @@ function App() {
                     {s.lessons.find((l) => !l.done && !l.locked)?.cefr ||
                       s.lessons[0]?.cefr ||
                       'Course'}
-                    {s.lessons[0]?.cefr === 'A1' ? ' · Beginner' : ''}
+                    {' · ' +
+                      (s.courses.find((x) => x.id === s.profile.course)
+                        ?.status === 'published'
+                        ? 'Published'
+                        : 'Draft')}
                   </span>
                   {menu === 'courses' && (
                     <div className="popover">
@@ -436,7 +440,7 @@ function App() {
                 </div>
               ) : (
                 <React.Suspense fallback={<p>Loading…</p>}>
-                  <More key={page} />
+                  <More key={page + s.profile.course} />
                 </React.Suspense>
               )}
             </main>

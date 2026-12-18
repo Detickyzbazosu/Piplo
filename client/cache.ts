@@ -33,8 +33,17 @@ async function vault(key: string, data?: any): Promise<any> {
 }
 export async function forget() {
   localStorage.removeItem('reminded')
-  if (window.indexedDB)
-    await Promise.all([vault('data', null), vault('key', null)])
+  sessionStorage.removeItem('writing')
+  sessionStorage.removeItem('writingLevel')
+  if (window.indexedDB) {
+    const db = await database()
+    await new Promise<void>((ok, fail) => {
+      const t = db.transaction('vault', 'readwrite')
+      t.objectStore('vault').clear()
+      t.oncomplete = () => ok()
+      t.onabort = () => fail(t.error)
+    })
+  }
 }
 async function write(value: Saved) {
   const key =
@@ -61,9 +70,14 @@ async function read(): Promise<Saved | undefined> {
     await vault('key'),
     d.bytes,
   )
-  return JSON.parse(new TextDecoder().decode(plain))
+  const saved = JSON.parse(new TextDecoder().decode(plain))
+  saved.s.audio ??= {}
+  return saved
 }
-export async function download(s: State) {
+export async function download(
+  s: State,
+  progress?: (current: number, total: number) => void,
+) {
   if (
     s.plan === 'free' ||
     !s.subscription ||
@@ -72,6 +86,7 @@ export async function download(s: State) {
     throw Error('An active paid test membership is required.')
   const old = await read()
   if (old?.queue.length) throw Error('Sync completed lessons first.')
+  await forget()
   await write({
     s: {
       ...s,
@@ -86,16 +101,56 @@ export async function download(s: State) {
     },
     queue: [],
   })
+  const ids = [
+    ...new Set(
+      Object.values(s.audio || {})
+        .flat()
+        .map((x) => x.id),
+    ),
+  ]
+  const key = await vault('key')
+  for (let i = 0; i < ids.length; i += 8) {
+    const block = ids.slice(i, i + 8)
+    const result = await api('listen', { ids: block })
+    for (const id of block) {
+      const iv = crypto.getRandomValues(new Uint8Array(12))
+      const bytes = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv },
+        key,
+        new TextEncoder().encode(result[id]),
+      )
+      await vault('clip:' + id, { iv, bytes })
+    }
+    progress?.(i + block.length, ids.length)
+  }
+  await vault('clipCount', ids.length)
+}
+export async function cachedAudio(id: string) {
+  if (!window.indexedDB) return
+  const d = await vault('clip:' + id)
+  if (!d) return
+  const data = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: d.iv },
+    await vault('key'),
+    d.bytes,
+  )
+  return new TextDecoder().decode(data)
 }
 export async function status() {
   const v = await read()
-  return v && { title: v.s.profile.course, queued: v.queue.length }
+  return (
+    v && {
+      title: v.s.profile.course,
+      queued: v.queue.length,
+      clips: (await vault('clipCount')) || 0,
+    }
+  )
 }
 export async function fallback() {
   const d = await read()
   if (!d?.s.subscription || Date.parse(d.s.subscription.expires) <= Date.now())
     throw Error('Connect to Piplo or renew a downloaded course to continue.')
-  return d.s
+  return { ...d.s, audio: d.s.audio || {} }
 }
 export async function sync(s: State) {
   const d = await read()
@@ -150,7 +205,11 @@ export async function sendRun(b: Submission, s: State) {
       queued: true,
       total: b.answers.length,
       score: b.answers.filter((a) => {
-        const e = l.questions.find((x) => x.id === a.id)!
+        const e = (
+          b.kind === 'assessment'
+            ? d.s.lessons.flatMap((x) => x.questions)
+            : l.questions
+        ).find((x) => x.id === a.id)!
         return accepts(
           b.kind === 'speech' ? { ...e, accept: [e.target] } : e,
           a.value,

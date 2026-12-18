@@ -1,0 +1,13 @@
+Find a time to meet
+es|Use es la una at one o’clock and son las for other hours. A las introduces the time of an event. Use el viernes for a particular Friday.
+de|Use um for clock times and am for days and dates. Halb acht is halfway to eight, so it means seven thirty. Dates after am end in -en.
+it|Use è l’una for one o’clock and sono le for other hours. At one becomes all’una. At two is alle due. A single Friday takes no article here.
+fr|Say il est une heure but il est deux heures. À marks the meeting time. A specific weekday needs no article. For calendar dates, use le before the number.
+Check the hour|What time is it?/It’s one o’clock.|¿Qué hora es?/Es la una.|Wie spät ist es?/Es ist ein Uhr.|Che ore sono?/È l’una.|Quelle heure est-il ?/Il est une heure.
+A late lunch|What time shall we eat?/At two o’clock.|¿A qué hora comemos?/A las dos.|Um wie viel Uhr essen wir?/Um zwei Uhr.|A che ora mangiamo?/Alle due.|On mange à quelle heure ?/À deux heures.
+The calendar|What’s the date today?/It’s the third of May.|¿Qué día es hoy?/Es el tres de mayo.|Welches Datum haben wir heute?/Heute ist der dritte Mai.|Quanti ne abbiamo oggi?/È il tre maggio.|On est le combien aujourd’hui ?/On est le trois mai.
+A birthday|When is your birthday?/On the tenth of June.|¿Cuándo es tu cumpleaños?/El diez de junio.|Wann hast du Geburtstag?/Am zehnten Juni.|Quando è il tuo compleanno?/Il dieci giugno.|C’est quand, ton anniversaire ?/Le dix juin.
+A free afternoon|Are you free on Friday?/Only in the afternoon.|¿Tienes libre el viernes?/Solo por la tarde.|Hast du am Freitag frei?/Nur am Nachmittag.|Hai tempo venerdì?/Solo nel pomeriggio.|Tu es libre vendredi ?/Seulement l’après-midi.
+Opening hours|When does the library close?/At half past seven.|¿Cuándo cierra la biblioteca?/A las siete y media.|Wann schließt die Bibliothek?/Um halb acht.|Quando chiude la biblioteca?/Alle sette e mezza.|La bibliothèque ferme à quelle heure ?/À sept heures et demie.
+A short walk|How long does it take on foot?/About fifteen minutes.|¿Cuánto se tarda a pie?/Unos quince minutos.|Wie lange dauert es zu Fuß?/Etwa fünfzehn Minuten.|Quanto ci vuole a piedi?/Circa quindici minuti.|Il faut combien de temps à pied ?/Environ quinze minutes.
+Confirm a meeting|Shall we meet at six?/Perfect, in front of the library.|¿Quedamos a las seis?/Perfecto, delante de la biblioteca.|Treffen wir uns um sechs?/Perfekt, vor der Bibliothek.|Ci vediamo alle sei?/Perfetto, davanti alla biblioteca.|On se retrouve à six heures ?/Parfait, devant la bibliothèque.

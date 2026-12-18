@@ -1,4 +1,6 @@
 node_modules
+**/node_modules
+speech-tools
 dist
 .git
 .github

@@ -1,0 +1,9 @@
+{
+  "name": "piplo-local-speech",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "onnxruntime-node": "^1.31.1"
+  }
+}

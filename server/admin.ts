@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { tx, type Q } from './db.ts'
 import { requireThat, type User, code } from './core.ts'
+import { validateLesson } from '../content/compile.ts'
 import { saveLesson } from './content.ts'
 import { lessonSchema, accepts } from '../shared/model.ts'
 const name = z.string().trim().min(1).max(100)
@@ -37,6 +38,7 @@ export function authorize(role: string | undefined, action: string) {
     lesson: editors,
     create: editors,
     submit: editors,
+    unitReview: reviewers,
     approve: reviewers,
     reject: reviewers,
   }
@@ -55,11 +57,19 @@ async function view(q: Q, role: string) {
     data.languages = await q('select * from languages order by name')
     data.courses = await q('select * from courses order by id')
     data.tree =
-      await q(`select lv.course,lv.cefr,s.title section,s.position section_no,u.title unit,u.position unit_no,u.paid,l.position lesson_no,l.id,l.title,l.body,
- (select jsonb_agg(data order by position) from exercises where lesson=l.id) questions from levels lv join sections s on s.level=lv.id join units u on u.section=s.id join lessons l on l.unit=u.id order by lv.course,lv.cefr,s.position,u.position,l.position`)
+      await q(`select lv.course,lv.cefr,s.title section,s.position section_no,u.title unit,u.position unit_no,u.id unit_id,u.objective unit_objective,u.paid,l.paid_override,r.verdict,r.feedback,l.position lesson_no,l.id,l.title,l.body,
+ (select jsonb_agg(data order by position) from exercises where lesson=l.id) questions from levels lv join sections s on s.level=lv.id join units u on u.section=s.id join lessons l on l.unit=u.id left join unit_reviews r on r.unit=u.id order by lv.course,lv.cefr,s.position,u.position,l.position`)
     data.tree = data.tree.map(({ body, ...x }: any) => ({ ...x, ...body }))
   }
   if (role === 'admin') {
+    data.audio = (
+      await q("select value from settings where key='audio'")
+    )[0].value
+    data.audioUsage = (
+      await q(
+        "select coalesce(sum(chars),0) chars,coalesce(sum(estimated_micros),0) cost,count(*) filter(where state='ready') ready,count(*) filter(where state='failed') failed from voice_assets where created>=current_date",
+      )
+    )[0]
     data.users = await q(
       'select users.id,email,verified,disabled,role from users left join staff on users.id=staff.user_id where email is not null order by created desc limit 100',
     )
@@ -83,6 +93,7 @@ const importSchema = lessonSchema.extend({
   section: name,
   section_no: z.number().int().positive(),
   unit: name,
+  unit_objective: z.string().trim().min(1).max(500).optional(),
   unit_no: z.number().int().positive(),
   lesson_no: z.number().int().positive(),
   paid: z.boolean(),
@@ -118,6 +129,45 @@ export async function admin(b: any, u: User) {
         'insert into courses(id,source,target,title,sample,editor) values($1,$2,$3,$4,$5,$6)',
         [subject, c.source, c.target, c.title, c.sample, u.id],
       )
+    } else if (a === 'audio') {
+      const limit = z.number().int().min(0).max(1000000000)
+      const config = z
+        .object({ dailyCharacters: limit, dailyMicros: limit })
+        .parse(v)
+      await q("update settings set value=$1 where key='audio'", [
+        JSON.stringify(config),
+      ])
+    } else if (a === 'access' || a === 'unitReview') {
+      const [row] = await q(
+        'select c.id,c.version,c.status,l.unit,r.editor from lessons l join units un on un.id=l.unit join sections se on se.id=un.section join levels lv on lv.id=se.level join courses c on c.id=lv.course left join unit_reviews r on r.unit=un.id where l.id=$1 for update of c',
+        [code.parse(v.id)],
+      )
+      requireThat(
+        row && row.version === b.version,
+        'Refresh this course before changing it.',
+        409,
+      )
+      subject = a === 'access' ? v.id : row.unit
+      if (a === 'access') {
+        const paid = z.boolean().nullable().parse(v.paid)
+        await q('update lessons set paid_override=$2 where id=$1', [
+          subject,
+          paid,
+        ])
+        await q('update courses set version=version+1 where id=$1', [row.id])
+      } else {
+        requireThat(row.status === 'pending', 'Submit the course first.', 409)
+        const verdict = z.enum(['approved', 'changes']).parse(v.verdict)
+        const feedback = z.string().trim().min(10).max(1800).parse(v.feedback)
+        requireThat(
+          row.editor !== u.id,
+          'A second reviewer must check this unit.',
+        )
+        await q(
+          'update unit_reviews set verdict=$2,reviewer=$3,feedback=$4,updated=now() where unit=$1',
+          [subject, verdict, u.id, feedback],
+        )
+      }
     } else if (a === 'lesson') {
       const l = importSchema.parse(v)
       subject = l.course
@@ -133,6 +183,18 @@ export async function admin(b: any, u: User) {
         'Course changed. Refresh first.',
         409,
       )
+      if (c.syllabus === 'regional-v1') {
+        requireThat(l.unit_objective, 'Supply the learning objective.', 400)
+        try {
+          validateLesson(l)
+        } catch (e) {
+          requireThat(
+            false,
+            e instanceof Error ? e.message : 'Check this lesson.',
+            400,
+          )
+        }
+      }
       for (const e of l.questions)
         if (e.kind === 'match')
           requireThat(
@@ -156,8 +218,20 @@ export async function admin(b: any, u: User) {
         [crypto.randomUUID(), lv.id, l.section, l.section_no],
       )
       const [un] = await q(
-        'insert into units values($1,$2,$3,$4,$5) on conflict(section,position) do update set title=$3,paid=$5 returning id',
-        [crypto.randomUUID(), se.id, l.unit, l.unit_no, l.paid],
+        'insert into units(id,section,title,position,paid,objective) values($1,$2,$3,$4,$5,$6) on conflict(section,position) do update set title=$3,paid=case when $7 then $5 else units.paid end,objective=$6 returning id',
+        [
+          crypto.randomUUID(),
+          se.id,
+          l.unit,
+          l.unit_no,
+          l.paid,
+          l.unit_objective || l.unit,
+          u.role === 'admin',
+        ],
+      )
+      await q(
+        "insert into unit_reviews(unit,editor) values($1,$2) on conflict(unit) do update set editor=$2,reviewer=null,verdict='draft',updated=now()",
+        [un.id, u.id],
       )
       if (l.id)
         requireThat(
@@ -210,11 +284,22 @@ export async function admin(b: any, u: User) {
           c.editor !== u.id,
           'A second reviewer must approve this course.',
         )
+      if (a === 'approve' || a === 'publish') {
+        const pending = await q(
+          "select 1 from levels lv join sections se on se.level=lv.id join units un on un.section=se.id left join unit_reviews r on r.unit=un.id where lv.course=$1 and (r.verdict is distinct from 'approved' or r.reviewer is null or trim(un.objective)='') limit 1",
+          [subject],
+        )
+        requireThat(
+          !pending.length,
+          'Every unit needs an objective and independent approval.',
+          409,
+        )
+      }
       if (a === 'submit')
         requireThat(
           (
             await q(
-              'select 1 from levels lv join sections se on se.level=lv.id join units un on un.section=se.id join lessons l on l.unit=un.id where lv.course=$1 and not un.paid limit 1',
+              'select 1 from levels lv join sections se on se.level=lv.id join units un on un.section=se.id join lessons l on l.unit=un.id where lv.course=$1 and not coalesce(l.paid_override,un.paid) limit 1',
               [subject],
             )
           ).length,

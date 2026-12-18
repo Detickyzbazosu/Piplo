@@ -1,11 +1,16 @@
-export const levels=['A1','A2','B1','B2'] as const
-export type Level=typeof levels[number]
-export const regions={es:'es-ES',de:'de-DE',it:'it-IT',fr:'fr-FR'} as const
-export type Lang=keyof typeof regions
-export const targets={A1:20,A2:25,B1:30,B2:35}
+export const levels = ['A1', 'A2', 'B1', 'B2'] as const
+export type Level = (typeof levels)[number]
+export const regions = {
+  es: 'es-ES',
+  de: 'de-DE',
+  it: 'it-IT',
+  fr: 'fr-FR',
+} as const
+export type Lang = keyof typeof regions
+export const targets = { A1: 20, A2: 25, B1: 30, B2: 35 }
 // Rows align a communicative task with four distinct linguistic paths.
-const map:Record<Level,string>={
-A1:`Meet a neighbour|llamarse and tú|heißen and du|chiamarsi and tu|s’appeler and tu
+const map: Record<Level, string> = {
+  A1: `Meet a neighbour|llamarse and tú|heißen and du|chiamarsi and tu|s’appeler and tu
 Find a time to meet|ser for hours|um and am|alle and il|à and le
 Introduce friends and family|mi versus mis|mein and meine|articles with family names|mon and ma
 Order a meal|querer and para mí|möchten with accusative|vorrei and partitives|du, de la, des
@@ -25,7 +30,7 @@ Buy groceries|numbers and kilos de|kein with nouns|quantities with di|quantities
 Give contact details|tener|haben|avere|avoir
 Request help politely|poder|können|potere|pouvoir
 Arrange a day out|y, pero, porque|und, aber, denn|e, ma, perché|et, mais, parce que`,
-A2:`Rebook a journey|preterite of perder|Perfekt with haben|passato prossimo with avere|passé composé with avoir
+  A2: `Rebook a journey|preterite of perder|Perfekt with haben|passato prossimo with avere|passé composé with avoir
 Return a purchase|direct object pronouns|accusative pronouns|lo, la, li, le|le, la, les
 Choose a training course|comparatives with que|comparatives with als|più…di|plus…que
 Explain yesterday’s work|indefinido regular|Partizip II|regular participles|participle forms
@@ -50,7 +55,7 @@ Ask for recommendations|superlatives|am + superlative|relative superlatives|le p
 Offer directions|seguir recto|bis zu and entlang|fino a|jusqu’à
 Explain a change of plans|volver a|wieder and noch|di nuovo|encore
 Resolve a booking issue|present perfect|modal past forms|conditional requests|conditionnel de politesse`,
-B1:`Negotiate a deadline|present subjunctive requests|subordinate clause order|congiuntivo after requests|subjonctif after requests
+  B1: `Negotiate a deadline|present subjunctive requests|subordinate clause order|congiuntivo after requests|subjonctif after requests
 Reconstruct a misunderstanding|imperfect and preterite|past narrative forms|imperfetto and passato prossimo|imparfait and passé composé
 Review a cultural event|parecer que|finden and halten für|secondo me|à mon avis
 Tell a family story|soler|damals and früher|essere solito|avoir l’habitude de
@@ -80,7 +85,7 @@ Compare work routines|mientras que|während|mentre|tandis que
 Respond to an apology|sentir que|sich entschuldigen für|dispiacere|regretter que
 Write a travel account|al + infinitive|nachdem|dopo aver|après avoir
 Summarize a team decision|acordar and quedar en|sich einigen auf|decidere di|convenir de`,
-B2:`Evaluate evidence|concession with aunque|concession with zwar…aber|concession with benché|concession with bien que
+  B2: `Evaluate evidence|concession with aunque|concession with zwar…aber|concession with benché|concession with bien que
 Challenge a proposal tactfully|conditional hedging|Konjunktiv II distancing|conditional mitigation|conditional hedging
 Write an academic abstract|nominalization|Nominalstil|nominalizzazione|nominalisation
 Discuss uncertainty|quizá and mood|modal particles|forse and magari|peut-être and inversion
@@ -114,11 +119,19 @@ Compare editorial tones|matizar|einschränken|attenuare|nuancer
 Negotiate conditions|siempre que|sofern|a patto che|pourvu que
 Summarize an extended lecture|topic dislocation|Vorfeld emphasis|dislocazione|mise en relief
 Present an independent argument|por un lado…por otro|einerseits…andererseits|da un lato…dall’altro|d’une part…d’autre part
-Lead a final discussion|mixed moods|compound clause fields|mixed hypotheticals|complex tense sequencing`}
-export function blueprint(lang:Lang,level:Level){
- const col=['es','de','it','fr'].indexOf(lang)+1
- return map[level].split('\n').map((line,i)=>{
- const parts=line.split('|')
- return {index:i+1,level,lang,objective:parts[0],grammar:parts[col],lessons:8}
- })
+Lead a final discussion|mixed moods|compound clause fields|mixed hypotheticals|complex tense sequencing`,
+}
+export function blueprint(lang: Lang, level: Level) {
+  const col = ['es', 'de', 'it', 'fr'].indexOf(lang) + 1
+  return map[level].split('\n').map((line, i) => {
+    const parts = line.split('|')
+    return {
+      index: i + 1,
+      level,
+      lang,
+      objective: parts[0],
+      grammar: parts[col],
+      lessons: 8,
+    }
+  })
 }

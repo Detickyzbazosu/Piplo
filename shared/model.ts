@@ -21,9 +21,10 @@ export const exercise = z.object({
   prompt: text,
   target: text,
   accept: z.array(text).min(1).max(12),
-  options: z.array(text).max(12).default([]),
+  options: z.array(text).max(36).default([]),
   explain: z.string().trim().min(1).max(2000),
-  speaker:z.number().int().min(0).max(3).optional(),
+  script: z.string().min(1).max(5000).optional(),
+  speaker: z.number().int().min(0).max(3).optional(),
 })
 export type Exercise = z.infer<typeof exercise> & { id: string }
 export const lessonSchema = z.object({
@@ -31,7 +32,9 @@ export const lessonSchema = z.object({
   note: text,
   words: z.array(z.tuple([text, text])).max(60),
   context: z.string().trim().min(1).max(5000),
-  objective:text.optional(),assessment:z.enum(['unit','level']).optional(),task:text.optional(),
+  objective: text.optional(),
+  assessment: z.enum(['unit', 'level']).optional(),
+  task: text.optional(),
   questions: z.array(exercise).min(1).max(40),
 })
 export type Lesson = Omit<z.infer<typeof lessonSchema>, 'questions'> & {
@@ -44,6 +47,7 @@ export type Lesson = Omit<z.infer<typeof lessonSchema>, 'questions'> & {
   done: boolean
   number: number
   heading: string
+  unit_objective?: string
   section: string
   cefr: string
   version: number
@@ -55,6 +59,7 @@ export type Profile = {
   prefs: Record<string, any>
 }
 export interface State {
+  audio: Record<string, { slot: number; id: string; engine: string }[]>
   providers: string[]
   profile: Profile
   email: string | null
@@ -159,11 +164,48 @@ export const shuffle = <T>(a: T[]) => {
   }
   return out
 }
+// Select across the available progression. The server verifies the exact same questions.
+export function assess<T extends { id: string; kind: string; script?: string }>(
+  groups: T[][],
+) {
+  const kinds = [
+    'choice',
+    'listen',
+    'build',
+    'blank',
+    'dialogue',
+    'dictate',
+    'read',
+    'speak',
+    'context',
+    'write',
+    'match',
+    'listen',
+  ]
+  const result: T[] = []
+  const used = new Set<string>()
+  const available = groups.filter((g) => g.length)
+  if (!available.length) return result
+  for (const [i, kind] of kinds.entries()) {
+    const group =
+      available[Math.round((i * (available.length - 1)) / (kinds.length - 1))]
+    const remaining = group.filter((e) => !used.has(e.id))
+    const e =
+      (i === 11 && remaining.find((e) => e.script)) ||
+      remaining.find((e) => e.kind === kind) ||
+      remaining[0]
+    if (e) {
+      used.add(e.id)
+      result.push(e)
+    }
+  }
+  return result
+}
 export const submit = z.object({
   id: z.string().uuid(),
   lesson: text,
   version: z.number().int(),
-  kind: z.enum(['lesson', 'practice', 'review', 'speech']),
+  kind: z.enum(['lesson', 'practice', 'review', 'speech', 'assessment']),
   answers: z
     .array(
       z.object({

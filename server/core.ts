@@ -55,6 +55,9 @@ export const prefs = z
     language: z.enum(['en', 'sk']),
     updates: z.boolean(),
     mute: z.boolean(),
+    autoplay: z.boolean(),
+    slow: z.boolean(),
+    voice: z.number().int().min(0).max(4),
   })
   .partial()
 export const defaults = {
@@ -72,4 +75,7 @@ export const defaults = {
   language: 'en',
   updates: true,
   mute: false,
+  autoplay: false,
+  slow: false,
+  voice: 0,
 }

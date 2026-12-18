@@ -1,6 +1,13 @@
+import { listen } from './audio.ts'
 import type { Express } from 'express'
 import type { Action } from './core.ts'
-export const extra: Record<string, Action> = { billing, tutor, admin, begin }
+export const extra: Record<string, Action> = {
+  billing,
+  tutor,
+  admin,
+  begin,
+  listen,
+}
 export function webhooks(app: Express) {
   registerStripe(app)
   oidc(app)

@@ -23,6 +23,26 @@ const scenes: Record<string, string[][]> = {
       'Ask for a drink and add por favor.',
     ],
   ],
+  de: [
+    [
+      'Hallo, wie heißt du?',
+      'Ich heiße Sam.',
+      'Bis morgen.',
+      'Use ich heiße to introduce yourself.',
+    ],
+    [
+      'Wo wohnst du?',
+      'Ich wohne in Köln.',
+      'Ich bin müde.',
+      'Give a location after ich wohne in.',
+    ],
+    [
+      'Hast du morgen Zeit?',
+      'Ja, am Nachmittag.',
+      'Es ist kalt.',
+      'Use am with a part of the day.',
+    ],
+  ],
   fr: [
     [
       'Bonjour, comment ça va ?',
@@ -49,9 +69,19 @@ const scenes: Record<string, string[][]> = {
 }
 export function Tutor() {
   const { s, go, reload, toast, offline } = useApp()
-  const [mode, set] = useState('Explain'),
+  const [level, selectLevel] = useState(
+    () => sessionStorage.getItem('writingLevel') || 'A1',
+  )
+  const [mode, set] = useState(
+      sessionStorage.getItem('writing') ? 'Correct writing' : 'Explain',
+    ),
     [history, messages] = useState<any[]>([]),
-    [text, type] = useState(''),
+    [text, type] = useState(() => {
+      const draft = sessionStorage.getItem('writing') || ''
+      sessionStorage.removeItem('writing')
+      sessionStorage.removeItem('writingLevel')
+      return draft
+    }),
     [busy, wait] = useState(false),
     [turn, next] = useState(0),
     [hint, suggest] = useState('')
@@ -84,6 +114,12 @@ export function Tutor() {
           </button>
         ) : (
           <>
+            <Select
+              label="Practice level"
+              value={level}
+              options={['A1', 'A2', 'B1', 'B2'].map((v) => [v, v])}
+              onChange={(e: any) => selectLevel(e.target.value)}
+            />
             <Select
               label="Session"
               value={mode}
@@ -124,6 +160,7 @@ export function Tutor() {
                       const h = [...history, { role: 'user', content: text }]
                       const data = await api('tutor', {
                         mode,
+                        level,
                         history: h.slice(-7),
                       })
                       messages([
@@ -146,7 +183,7 @@ export function Tutor() {
                         ? 'Let’s practice checking into a hotel.'
                         : 'Ask a language question…'
                     }
-                    maxLength={800}
+                    maxLength={1800}
                     required
                   />
                   <div className="row wrap">

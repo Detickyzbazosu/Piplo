@@ -1,3 +1,4 @@
+import { indexLocal } from './audio.ts'
 import express from 'express'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
@@ -11,6 +12,7 @@ import { extra, webhooks } from './routes.ts'
 export async function createApp() {
   await migrate()
   await seed()
+  await indexLocal()
   const app = express()
   app.disable('x-powered-by')
   if (process.env.TRUST_PROXY_HOPS) {
@@ -26,6 +28,7 @@ export async function createApp() {
     helmet({
       contentSecurityPolicy: {
         directives: {
+          'media-src': ["'self'", 'blob:', 'data:'],
           'img-src': ["'self'", 'data:'],
           'upgrade-insecure-requests': production ? [] : null,
         },
@@ -39,7 +42,11 @@ export async function createApp() {
   webhooks(app)
   app.use(
     '/api',
-    rateLimit({ limit: 180, windowMs: 60000 }),
+    rateLimit({
+      limit: 180,
+      windowMs: 60000,
+      skip: (req) => req.path === '/listen',
+    }),
     express.json({ limit: '96kb' }),
     (req, res, next) => {
       const o = req.headers.origin
@@ -74,6 +81,7 @@ export async function createApp() {
       next()
     },
   )
+  app.use('/api/listen', rateLimit({ limit: 360, windowMs: 60000 }))
   app.use('/api/auth', rateLimit({ limit: 18, windowMs: 600000 }))
   app.post('/api/:name', async (req, res) => {
     const b = z.record(z.string(), z.unknown()).parse(req.body),

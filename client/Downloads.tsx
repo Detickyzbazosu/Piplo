@@ -3,6 +3,7 @@ import { useApp } from './core'
 import { download, status, forget } from './cache'
 export function Downloads() {
   const { s, go, toast, offline } = useApp()
+  const [progress, mark] = useState('')
   const [saved, set] = useState<any>()
   useEffect(() => {
     status().then(set)
@@ -17,7 +18,8 @@ export function Downloads() {
       {saved && (
         <>
           <b>
-            {saved.title.toUpperCase()} · {saved.queued} waiting to sync
+            {saved.title.toUpperCase()} · {saved.queued} waiting to sync ·{' '}
+            {saved.clips} recordings
           </b>
           <button
             className="link"
@@ -34,14 +36,23 @@ export function Downloads() {
       {!offline && (
         <button
           className="secondary"
+          disabled={!!progress}
           onClick={async () => {
             if (s.plan === 'free') return go('plans')
-            await download(s)
+            mark('Saving course…')
+            try {
+              await download(s, (at, total) =>
+                mark('Saving audio ' + at + ' / ' + total),
+              )
+            } finally {
+              mark('')
+            }
             set(await status())
             toast('Saved on this device.')
           }}
         >
-          {s.plan === 'free' ? 'Explore Plus' : 'Download current course'}
+          {progress ||
+            (s.plan === 'free' ? 'Explore Plus' : 'Download current course')}
         </button>
       )}
     </div>
