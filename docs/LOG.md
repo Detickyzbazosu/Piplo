@@ -21,3 +21,6 @@ Stripe signed-payload test and type checks passed. Production dependency audit r
 
 ## 7. Tutor and device speech
 Unverified account rejection test passed. Added offline guided dialogue, browser speech, provider adapter, quota and tutor modes. No real API calls or microphone calibration. Transcript comparison cannot grade phonemes.
+
+## 8. Staff workspace
+Role matrix tests and type checking passed. JSON lesson editing, workflow, plan configuration, reports, analytics and append-only application audit actions implemented. Large-scale editorial pagination and cost reconciliation are outstanding.
